@@ -1,0 +1,7 @@
+# Project rules of :detekt-rules, added to detekt.yml for the modules that load them.
+gitpull:
+  active: true
+  HardcodedComposeText:
+    active: true
+    # Test sources may use literals as fixtures.
+    excludes: ['**/test/**', '**/androidTest/**']

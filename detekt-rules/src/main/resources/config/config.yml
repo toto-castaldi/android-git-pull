@@ -1,0 +1,4 @@
+gitpull:
+  active: true
+  HardcodedComposeText:
+    active: true

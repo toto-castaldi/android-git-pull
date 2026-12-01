@@ -6,24 +6,24 @@ L'app legge soltanto dal remoto: niente commit né push. Non usa account, server
 
 ## Stato
 
-In sviluppo verso la v0.1.0: documentazione e backlog iniziali, nessun codice ancora. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
+In sviluppo verso la v0.1.0: c'è lo scaffold Gradle (moduli `:app` e `:git`, quality gate), ancora senza funzionalità. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
 
 ## Prerequisiti
 
 - Python 3.10 o successivo, per la CLI del backlog (`.agents/tools/backlog.py`).
-- Per compilare l'app: JDK 21 e Android SDK con `ANDROID_HOME` impostato. Gradle si usa tramite il wrapper del repository, che viene aggiunto dallo scaffold.
+- Per compilare l'app: JDK 21 e Android SDK con `ANDROID_HOME` impostato. Gradle si usa solo tramite il wrapper del repository (`./gradlew`).
 - Per i test sul dispositivo: `adb` e il Pixel di riferimento.
 
 ## Comandi
 
-Lo scaffold (TEC-002) crea i comandi del quality gate:
+Quality gate e test:
 
 ```bash
 ./gradlew ktlintCheck detekt :app:lintDebug
 ./gradlew compileDebugKotlin
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
-./gradlew connectedDebugAndroidTest   # test strumentali sul dispositivo collegato
+./gradlew connectedDebugAndroidTest   # test strumentali sul dispositivo collegato e sbloccato
 ```
 
 TEC-003 documenta la build release firmata e la pubblicazione su GitHub Releases.
