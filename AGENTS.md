@@ -39,7 +39,7 @@ Unless a different decision is recorded in the backlog and in the technical desi
 - Jetpack Compose (Material 3); JGit per le operazioni git (versione decisa da SPIKE-002)
 - Nessun database: configurazione nello storage privato dell'app, token cifrati con una chiave dell'Android Keystore, copie di lavoro nelle cartelle scelte dall'utente (accesso deciso da SPIKE-001)
 - JUnit (test unitari JVM), test strumentali Android sul dispositivo
-- Runtime locale: Pixel 11 Pro via `adb`
+- Runtime locale: Pixel 11 Pro (API 37) via `adb` wireless debugging su Tailscale (`adb connect 100.89.146.97:<porta>`, porta variabile; dettagli in `docs/design/configuration.md`)
 
 Architecture and module boundaries: moduli `app` (interfaccia, configurazione, Keystore) e `git` (JGit, strategie di pull, esiti tipizzati); `git` non dipende da `app`. Details in `docs/design/modules.md`.
 
@@ -65,9 +65,9 @@ Closing gate (`docs/PROCESS.md` §6):
 ./gradlew assembleDebug
 ```
 
-Preparation: JDK 21 e Android SDK con `ANDROID_HOME` impostato (o `sdk.dir` in `local.properties`); il wrapper scarica Gradle e Gradle le dipendenze al primo avvio. I comandi sono creati da TEC-002: fino ad allora gli item di sola documentazione non hanno un gate da eseguire.
+Preparation: JDK 21 e Android SDK con `ANDROID_HOME` impostato (o `sdk.dir` in `local.properties`); il wrapper scarica Gradle e Gradle le dipendenze al primo avvio.
 
-Integration and end-to-end suites: `./gradlew connectedDebugAndroidTest` (test strumentali in `src/androidTest/kotlin`) con il Pixel 11 Pro collegato via `adb` e visibile in `adb devices`, negli item che toccano interfaccia, Keystore o accesso alle cartelle; verifiche end-to-end con clone e pull reali di repository HTTPS (pubblico e privato con token) per i criteri che coinvolgono un remoto. Non simulare il remoto per dichiarare verificata un'integrazione reale.
+Integration and end-to-end suites: `./gradlew connectedDebugAndroidTest` (test strumentali in `src/androidTest/kotlin`) con il Pixel 11 Pro collegato via `adb` wireless (Tailscale, host `pixel-11-pro`, `adb connect 100.89.146.97:<porta>`; se `adb devices` è vuoto chiedere all'utente la porta o di attivare il debug wireless), sbloccato e visibile in `adb devices`, negli item che toccano interfaccia, Keystore o accesso alle cartelle; verifiche end-to-end con clone e pull reali di repository HTTPS (pubblico e privato con token) per i criteri che coinvolgono un remoto. Non simulare il remoto per dichiarare verificata un'integrazione reale.
 
 ## 7. Definition of Done additions
 

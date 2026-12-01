@@ -1,0 +1,42 @@
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import org.jlleitschuh.gradle.ktlint.KtlintExtension
+
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+val ktlintVersion = libs.versions.ktlint.cli.get()
+val detektConfig = rootProject.file("config/detekt/detekt.yml")
+val projectRulesConfig = rootProject.file("config/detekt/gitpull.yml")
+
+subprojects {
+    apply(plugin = "org.jlleitschuh.gradle.ktlint")
+    apply(plugin = "io.gitlab.arturbosch.detekt")
+
+    extensions.configure<KtlintExtension> {
+        version.set(ktlintVersion)
+        android.set(true)
+    }
+
+    extensions.configure<DetektExtension> {
+        buildUponDefaultConfig = true
+        config.setFrom(detektConfig)
+        source.setFrom("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
+    }
+
+    // Project rules (:detekt-rules), among them the texts written in the code (REQ-NFR-002). Not transitive:
+    // the detekt classpath keeps its own Kotlin standard library.
+    if (path != ":detekt-rules") {
+        dependencies {
+            "detektPlugins"(project(":detekt-rules")) { isTransitive = false }
+        }
+        extensions.configure<DetektExtension> {
+            config.from(projectRulesConfig)
+        }
+    }
+}
