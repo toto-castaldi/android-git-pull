@@ -36,5 +36,6 @@
   "manual_checks": [
     "Con il Pixel 11 Pro sbloccato e collegato (adb connect 100.89.146.97:<porta>), ./gradlew connectedDebugAndroidTest passa con 2 test (startsAndShowsTheAppName, apkContainsTheApacheLicense)."
   ],
+  "manual_check_result": "connectedDebugAndroidTest eseguito dal worker su richiesta dell'utente sul Pixel 11 Pro (API 37) via Tailscale 100.89.146.97:36475, unico device, sbloccato: 2/2 passati (startsAndShowsTheAppName, apkContainsTheApacheLicense); esito accettato dall'utente",
   "closed_at": "2026-12-01"
 }
