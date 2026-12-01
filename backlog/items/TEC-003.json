@@ -1,0 +1,27 @@
+{
+  "id": "TEC-003",
+  "title": "APK release firmato e pubblicazione su GitHub Releases",
+  "version": "v0.1.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [
+    "TEC-002",
+    "SPIKE-002"
+  ],
+  "requirements": [
+    "REQ-NFR-006"
+  ],
+  "design_references": [
+    "design/configuration",
+    "design/security"
+  ],
+  "description": "Configurare la build release firmata e ottimizzata con R8 e documentare la pubblicazione su GitHub Releases.",
+  "acceptance_criteria": [
+    "La firma della build release viene da un file di proprietà fuori dal repository indicato da una proprietà Gradle; senza, la build release fallisce con un messaggio chiaro e le altre build restano invariate.",
+    "La build release è ottimizzata con R8 con le regole individuate da SPIKE-002 e clone e pull funzionano con essa sul Pixel di riferimento.",
+    "Il README documenta come creare la chiave, compilare l'APK release e pubblicarlo su GitHub Releases.",
+    "Nessuna chiave, password o file di firma è nel repository; .gitignore li esclude."
+  ]
+}
