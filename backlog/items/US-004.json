@@ -1,0 +1,25 @@
+{
+  "id": "US-004",
+  "title": "Aggiorna tutti",
+  "version": "v0.1.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-003"
+  ],
+  "requirements": [
+    "REQ-SYNC-003"
+  ],
+  "design_references": [
+    "design/integrations"
+  ],
+  "description": "Come utente voglio aggiornare tutti i repository con un solo comando.",
+  "acceptance_criteria": [
+    "Il comando 'aggiorna tutti' clona i repository non presenti e fa il pull degli altri, ognuno con la propria strategia.",
+    "Il fallimento di un repository non interrompe gli altri; ogni esito è registrato nell'elenco (test unitario con operazioni simulate).",
+    "Al termine l'app mostra quanti repository sono riusciti e quanti falliti."
+  ]
+}
