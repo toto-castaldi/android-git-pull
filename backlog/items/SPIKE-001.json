@@ -33,5 +33,6 @@
   "manual_checks": [
     "Dopo il prossimo merge su main di github.com/toto-castaldi/android-git-pull, ripetere un pull sul Pixel nella copia /storage/emulated/0/SpikeGit001/repo (app spike001 dal branch, op=pull) e vedere un fast-forward verso il nuovo commit"
   ],
+  "manual_check_result": "L'utente riferisce di aver già verificato sul Pixel il pull nella copia SpikeGit001/repo con l'app spike001. origin/main era ancora a fbc630f: nessun commit nuovo dopo il merge, il fast-forward reale resta quello provato dal worker dopo reset a HEAD~3.",
   "closed_at": "2026-12-01"
 }
