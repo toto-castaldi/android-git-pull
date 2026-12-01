@@ -1,6 +1,6 @@
 # Development Process
 
-**Process version:** 4.8.0
+**Process version:** 4.9.0
 
 **Template:** https://github.com/toto-castaldi/agile-project-template
 

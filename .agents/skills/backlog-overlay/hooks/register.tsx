@@ -10,6 +10,7 @@
  *   t p s     next Type / Priority / Status filter
  *   x         reset the filters
  *   r         read the backlog and the item branches again
+ *   Enter, o  queue the item for orchestrate in the prompt (again: unqueue it)
  *   arrows    scroll the current item
  *   Esc or q  close
  *
@@ -25,6 +26,11 @@
  * in the pi overlay (.pi/extensions/backlog/). The pane shows the current
  * directory at once, then the states from the local refs and, when the
  * repository has a remote, the states after `git fetch --prune`.
+ *
+ * Orchestrate queue: Enter (or o) on a Todo item puts `/orchestrate <ID>` in
+ * the empty prompt, or adds the ID to the `/orchestrate` command already there;
+ * on a queued item it removes it. The prompt is only filled, never sent: the
+ * person sends it. The IDs queued are read back from the prompt.
  *
  * Project-agnostic: it relies only on the JSON output of the backlog CLI and
  * never writes any file; only the fetch updates git refs.
@@ -57,6 +63,9 @@ const currentAtom = atom({ plugin: 'backlog-overlay', key: 'current' } as const,
 const dataAtom = atom({ plugin: 'backlog-overlay', key: 'data' } as const, { kind: 'loading' } as BacklogData, {
   shape: 'data-2',
 })
+/** IDs of the `/orchestrate` command in the prompt, and the last refusal to queue. */
+const queuedAtom = atom({ plugin: 'backlog-overlay', key: 'queued' } as const, [] as string[], { shape: 'queued-1' })
+const noticeAtom = atom({ plugin: 'backlog-overlay', key: 'notice' } as const, '', { shape: 'notice-1' })
 
 // ---------------------------------------------------------------------------
 // Reading the store through the CLI
@@ -247,6 +256,56 @@ async function cycleFilter($: EngineInterface, field: keyof BacklogFilters): Pro
   })
 }
 
+// ---------------------------------------------------------------------------
+// Orchestrate queue in the prompt
+// ---------------------------------------------------------------------------
+
+const ORCHESTRATE = '/orchestrate'
+
+/** The IDs after the orchestrate command at the start of the draft, else none. */
+function queuedIds(draft: string): string[] {
+  const words = draft.trim().split(/\s+/)
+  return words[0] === ORCHESTRATE ? words.slice(1) : []
+}
+
+/**
+ * The draft with the item added to the orchestrate command, or removed when it
+ * is already there (an empty draft when none is left); a refusal when the draft
+ * holds something else.
+ */
+function toggleQueued(draft: string, id: string): { text: string } | { refusal: string } {
+  const words = draft.trim().split(/\s+/).filter(Boolean)
+  if (words.length > 0 && words[0] !== ORCHESTRATE) {
+    return { refusal: `The prompt holds other text: clear it, or start it with ${ORCHESTRATE}` }
+  }
+  const ids = words.slice(1)
+  const next = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
+  return { text: next.length > 0 ? [ORCHESTRATE, ...next].join(' ') : '' }
+}
+
+async function setQueued($: EngineInterface, draft: string): Promise<void> {
+  const ids = queuedIds(draft)
+  const now = await read($, queuedAtom)
+  if (ids.join(' ') !== now.join(' ')) await update($, queuedAtom, () => ids)
+}
+
+async function queue($: EngineInterface): Promise<void> {
+  const data = await read($, dataAtom)
+  const { matching, index } = position(data, await read($, filtersAtom), await read($, currentAtom))
+  const item = matching[index]
+  if (!item) return
+  const box = await $.prompt.read()
+  const queued = queuedIds(box.text).includes(item.id)
+  if (!queued && !/^todo\b/i.test(item.status)) {
+    return void (await update($, noticeAtom, () => `${item.id} is ${item.status}: only Todo items can be queued`))
+  }
+  const toggled = toggleQueued(box.text, item.id)
+  if ('refusal' in toggled) return void (await update($, noticeAtom, () => toggled.refusal))
+  const filled = await $.prompt.fill({ text: toggled.text, mode: 'replace' })
+  await update($, noticeAtom, () => (filled.isFilled ? '' : 'The prompt cannot be filled now'))
+  await setQueued($, filled.isFilled ? toggled.text : box.text)
+}
+
 const OPEN = { id: PANE, title: 'Backlog', focus: true, closeOnEscape: true, rows: 24 } as const
 const FOCUS_HINT = 'ctrl+x tab gives the keys to the backlog pane'
 
@@ -305,11 +364,24 @@ export const register: Register = (on) => {
     return {}
   })
 
+  on('ui.key', { component: 'Pane', requestId: PANE, key: 'return' }, async ($) => {
+    await queue($)
+    return {}
+  })
+
+  // The person may edit the command by hand: the marks follow the prompt.
+  on('prompt.change', async ($, e, next) => {
+    await setQueued($, e.text)
+    return next(e)
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const data = await read($, dataAtom)
     const filters = await read($, filtersAtom)
     const current = await read($, currentAtom)
+    const queued = await read($, queuedAtom)
+    const notice = await read($, noticeAtom)
 
     const hint = !e.props.isFocused && <Text color="warning">{FOCUS_HINT}</Text>
     const controls = (
@@ -323,6 +395,7 @@ export const register: Register = (on) => {
         <Button key="status" hotkey="s" plain onPress={() => cycleFilter($, 'Status')}>status</Button>
         <Button key="reset" hotkey="x" plain onPress={() => update($, filtersAtom, () => DEFAULT_FILTERS)}>reset filters</Button>
         <Button key="reload" hotkey="r" plain onPress={() => refresh($)}>reload</Button>
+        <Button key="queue" hotkey="o" plain onPress={() => queue($)}>orchestrate (Enter)</Button>
         <Button key="close" hotkey="q" plain role="dismiss" onPress={() => $.ui.close({ id: PANE })}>close</Button>
       </Box>
     )
@@ -383,9 +456,16 @@ export const register: Register = (on) => {
           )}
         </Box>
         {controls}
+        {(queued.length > 0 || notice) && (
+          <Box flexDirection="column">
+            {queued.length > 0 && <Text wrap="wrap" color="suggestion">{`Queued for ${ORCHESTRATE}: ${queued.join(', ')}`}</Text>}
+            {notice && <Text wrap="wrap" color="warning">{notice}</Text>}
+          </Box>
+        )}
         <Text bold wrap="wrap">
           <Text color={item.unmetDependencies ? 'inactive' : undefined}>{item.id}</Text>
           {` — ${item.title}`}
+          {queued.includes(item.id) && <Text color="suggestion">{' (queued)'}</Text>}
         </Text>
         <Box flexDirection="column">
           {item.fields.map((field) => (
