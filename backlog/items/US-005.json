@@ -1,0 +1,26 @@
+{
+  "id": "US-005",
+  "title": "Modificare e rimuovere un repository",
+  "version": "v0.1.0",
+  "epic": "EPIC-002",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-001"
+  ],
+  "requirements": [
+    "REQ-REPO-003"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/security"
+  ],
+  "description": "Come utente voglio cambiare le impostazioni di un repository o toglierlo dall'elenco senza perdere i file.",
+  "acceptance_criteria": [
+    "L'utente modifica nome, branch, token e strategia di pull; URL e cartella non sono modificabili.",
+    "La rimozione chiede conferma, toglie il repository dall'elenco e cancella il suo token dal Keystore.",
+    "Dopo la rimozione i file della cartella locale sono invariati (test strumentale sul Pixel di riferimento)."
+  ]
+}
