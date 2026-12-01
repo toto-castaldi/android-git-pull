@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-001-kickoff",
   "dependencies": [],
   "design_references": [
@@ -31,5 +31,8 @@
     "The backlog contains the goal of v0.1.0, its epics and its items with dependencies, requirements and acceptance criteria; ideas outside v0.1.0 are recorded as unassigned ideas.",
     "`README.md` presents the project instead of the template; `CHANGELOG.md` and `.gitignore` are adapted to the project.",
     "`backlog check` passes."
-  ]
+  ],
+  "outcome": "Progetto inizializzato. AGENTS.md compilato in tutte le sezioni, con shared claims e parallel work on, e senza l'avviso del template. Requisiti in baseline: README con goal, attori, scope e aree, glossario, acceptance di v0.1.0 e 12 requisiti (REQ-REPO-001..003, REQ-SYNC-001..003, REQ-NFR-001..006). Design: decisioni iniziali e decisioni aperte (SPIKE-001, SPIKE-002), topic context, modules (MOD-001 app, MOD-002 git), data-model, integrations, invariants, security, test-strategy e configuration. Backlog: goal di v0.1.0, epic EPIC-001..003, item TEC-002, SPIKE-001, SPIKE-002, US-001..005 e TEC-003 aggiunti su main con un commit ciascuno, 4 idee fuori versione, nota aggiornata. README e .gitignore adattati ad Android. Tutti i requisiti funzionali sono coperti da almeno un item. Quality gate non eseguibile: item di sola documentazione, i comandi Gradle sono creati da TEC-002. backlog check e git diff --check passano.",
+  "changelog": "Added: documentazione iniziale del progetto: requisiti, design e backlog di v0.1.0",
+  "closed_at": "2026-12-01"
 }

@@ -1,4 +1,4 @@
-# Technical design — `<project-name>`
+# Technical design — android-git-pull
 
 **Target version:** v0.1.0
 
@@ -10,7 +10,13 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 
 | Decision | Choice | Rationale |
 | -------- | ------ | --------- |
-| `<topic>` | `<choice>` | `<why>` |
+| Piattaforma | App Android nativa in Kotlin (JDK 21), minSdk e targetSdk pari all'API level del Pixel di riferimento | Un solo dispositivo di riferimento, stessa toolchain del progetto `android-dektop-mode-herdr-app` |
+| Interfaccia | Jetpack Compose, Material 3, una sola activity | Standard attuale di Android, testabile |
+| Git | JGit (Java puro) nel modulo `:git` | Nessun binario nativo né build JNI; versione e regole R8 decise da SPIKE-002 |
+| Moduli | `:app` e `:git`, con `:git` indipendente dall'interfaccia (`modules.md`) | La logica git si prova con test unitari JVM su repository locali |
+| Configurazione | Elenco dei repository nello storage privato dell'app; token cifrati con una chiave AES dell'Android Keystore | Nessun database necessario per pochi repository; i token non escono mai in chiaro (`security.md`) |
+| Strategie di pull | Fast-forward esplicito oppure fetch e reset hard al branch remoto più pulizia dei file non tracciati | Comportamento prevedibile, senza merge né conflitti da risolvere sul telefono (`invariants.md`) |
+| Distribuzione | APK release firmato con R8, su GitHub Releases; firma da file di proprietà fuori dal repository | Nessuno store in v0.1.0; aggiornamenti con la stessa chiave |
 
 ## Open decisions
 
