@@ -1,0 +1,5 @@
+{
+  "id": "EPIC-002",
+  "title": "Gestione repository",
+  "scope": "elenco, aggiunta, modifica e rimozione dei repository configurati, con cartella locale, token e strategia di pull."
+}

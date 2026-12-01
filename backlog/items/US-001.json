@@ -1,0 +1,30 @@
+{
+  "id": "US-001",
+  "title": "Aggiungere un repository e vederlo in elenco",
+  "version": "v0.1.0",
+  "epic": "EPIC-002",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [
+    "SPIKE-001"
+  ],
+  "requirements": [
+    "REQ-REPO-001",
+    "REQ-REPO-002",
+    "REQ-NFR-001"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/security"
+  ],
+  "description": "Come utente voglio registrare un repository remoto con cartella, token e strategia di pull, per poterlo poi sincronizzare.",
+  "acceptance_criteria": [
+    "Dall'elenco l'utente apre il modulo di aggiunta, compila URL HTTPS, branch facoltativo, cartella scelta nello storage condiviso, token facoltativo e strategia (predefinita: solo fast-forward), e il repository compare in elenco come mai sincronizzato.",
+    "Un URL non HTTPS e una cartella già usata da un altro repository sono rifiutati con un messaggio che spiega il motivo (test unitari della validazione).",
+    "Elenco e configurazione restano dopo la chiusura e il riavvio dell'app.",
+    "Il token è salvato cifrato con una chiave dell'Android Keystore, è escluso dal backup e non è più mostrato dopo il salvataggio (test strumentale sul Pixel di riferimento).",
+    "Il logcat durante l'aggiunta non contiene il token."
+  ]
+}
