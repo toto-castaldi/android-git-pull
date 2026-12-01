@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-002-scaffold-progetto-android",
   "dependencies": [
     "TEC-001"
@@ -31,5 +31,10 @@
     "Un testo hard-coded nell'interfaccia fa fallire il gate (REQ-NFR-002).",
     "LICENSE (Apache-2.0) è nella radice e negli asset dell'APK; il manifest dichiara solo il permesso INTERNET; nessuna dipendenza di analisi o telemetria.",
     "L'APK di debug si installa e si avvia sul Pixel di riferimento via adb."
-  ]
+  ],
+  "outcome": "Progetto Gradle (Kotlin DSL, wrapper Gradle 9.9.3 con distributionSha256Sum) con :app (Compose, MainActivity vuota, applicationId com.totocastaldi.android.gitpull), :git (libreria, namespace com.totocastaldi.android.gitpull.git, nessuna dipendenza da :app; ModuleBoundaryTest verifica che né :app né Compose siano nel classpath) e :detekt-rules. Toolchain e dipendenze in gradle/libs.versions.toml: JDK 21, compileSdk 37.2, minSdk/targetSdk 37 (API letto dal Pixel 11 Pro con getprop), AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.11.01, ktlint 1.8.0, detekt 1.23.8. Gate di AGENTS.md §6 verde dal clone pulito del branch, con test JVM per modulo (BuildConfigTest, ModuleBoundaryTest, HardcodedComposeTextTest con 3 casi Compose). REQ-NFR-002: lint HardcodedText/SetTextI18n e i controlli di traduzione come errori, più la regola detekt custom HardcodedComposeText (scelta motivata in design/configuration); con Text(\"Hello\") in MainActivity il primo comando del gate fallisce con HardcodedComposeText. aapt2 dump permissions dell'APK: solo INTERNET (rimosso DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION di androidx.core); assets/LICENSE Apache-2.0 nell'APK; dipendenze di runtime tutte Apache-2.0, nessuna analisi/telemetria, elencate in design/configuration. Pixel 11 Pro (raggiunto via adb wireless, mDNS su LAN perché il nodo Tailscale era offline): adb install riuscito, am start -W COLD con MainActivity topResumedActivity e screenshot con il titolo Git Pull; logcat dell'app senza token né URL con credenziali. connectedDebugAndroidTest: apkContainsTheApacheLicense passato sul Pixel; startsAndShowsTheAppName fallito la prima volta con il telefono bloccato, poi la connessione adb wireless è caduta (device offline), quindi l'esecuzione completa resta un controllo manuale. Aggiornati AGENTS.md §4/§6 (adb via Tailscale), design/configuration e README.",
+  "manual_checks": [
+    "Con il Pixel 11 Pro sbloccato e collegato (adb connect 100.89.146.97:<porta>), ./gradlew connectedDebugAndroidTest passa con 2 test (startsAndShowsTheAppName, apkContainsTheApacheLicense)."
+  ],
+  "closed_at": "2026-12-01"
 }
