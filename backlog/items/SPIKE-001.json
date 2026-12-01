@@ -1,0 +1,30 @@
+{
+  "id": "SPIKE-001",
+  "title": "JGit su una cartella scelta dall'utente su API 37",
+  "version": "v0.1.0",
+  "epic": "EPIC-001",
+  "type": "Spike",
+  "priority": "P0",
+  "status": "Todo",
+  "dependencies": [
+    "TEC-002"
+  ],
+  "requirements": [
+    "REQ-REPO-002",
+    "REQ-SYNC-001"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/security"
+  ],
+  "description": "JGit lavora su java.io.File, mentre lo storage condiviso di Android passa da SAF e permessi. Capire come clonare e fare pull in una cartella scelta dall'utente, leggibile da altre app, sul Pixel di riferimento.",
+  "acceptance_criteria": [
+    "Il report docs/spikes/SPIKE-001-jgit-cartella-utente.md risponde: quali modi di accesso (SAF con DocumentFile, MANAGE_EXTERNAL_STORAGE, cartelle media/Documents, altro) permettono a JGit di clonare e fare pull, con quali permessi e limiti.",
+    "Il report indica, per l'opzione raccomandata, come si sceglie la cartella, come si conserva l'accesso tra i riavvii e che impatto ha sulla pubblicazione dell'APK.",
+    "La raccomandazione è provata sul Pixel di riferimento con un clone e un pull reali di un repository pubblico, e i file risultano leggibili da un'altra app.",
+    "La decisione aperta in docs/design/README.md è chiusa o trasformata in un ADR."
+  ],
+  "remarks": [
+    "Il codice esplorativo non viene unito a main."
+  ]
+}

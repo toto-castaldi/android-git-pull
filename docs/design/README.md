@@ -16,4 +16,4 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 
 Decisions still to be closed and the backlog items that will close them:
 
-- `<decision>` — `<item ID>`
+- Accesso di JGit a una cartella dello storage condiviso scelta dall'utente (SAF, permesso "tutti i file" o altro) — SPIKE-001
