@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Spike",
   "priority": "P0",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "spike/SPIKE-001-jgit-cartella-utente",
   "dependencies": [
     "TEC-002"
   ],
