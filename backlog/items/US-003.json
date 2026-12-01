@@ -1,0 +1,27 @@
+{
+  "id": "US-003",
+  "title": "Aggiornare un repository con la sua strategia di pull",
+  "version": "v0.1.0",
+  "epic": "EPIC-003",
+  "module": "MOD-002",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [
+    "US-002"
+  ],
+  "requirements": [
+    "REQ-SYNC-002"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/invariants"
+  ],
+  "description": "Come utente voglio aggiornare un repository clonato dal remoto, in fast-forward o sovrascrivendo la copia locale, secondo l'impostazione del repository.",
+  "acceptance_criteria": [
+    "Con 'solo fast-forward' e nessuna modifica locale, il pull porta la copia locale al commit remoto; se è già aggiornata l'esito è 'già aggiornato'.",
+    "Con 'solo fast-forward' e modifiche locali o storia divergente, il pull fallisce con il motivo e nessun file della copia locale cambia (test unitari JVM).",
+    "Con 'sovrascrivi con il remoto' la copia locale diventa identica al branch remoto, scartando modifiche, commit locali e file non tracciati (test unitari JVM).",
+    "L'esito del pull è registrato nell'elenco e il pull reale di un repository privato riesce sul Pixel di riferimento."
+  ]
+}
