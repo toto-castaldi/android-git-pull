@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Spike",
   "priority": "P0",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "spike/SPIKE-001-jgit-cartella-utente",
   "dependencies": [
     "TEC-002"
   ],
@@ -15,7 +16,8 @@
   ],
   "design_references": [
     "design/integrations",
-    "design/security"
+    "design/security",
+    "ADR-001"
   ],
   "description": "JGit lavora su java.io.File, mentre lo storage condiviso di Android passa da SAF e permessi. Capire come clonare e fare pull in una cartella scelta dall'utente, leggibile da altre app, sul Pixel di riferimento.",
   "acceptance_criteria": [
@@ -26,5 +28,11 @@
   ],
   "remarks": [
     "Il codice esplorativo non viene unito a main."
-  ]
+  ],
+  "outcome": "Report docs/spikes/SPIKE-001-jgit-cartella-utente.md e ADR-001: raccomandato MANAGE_EXTERNAL_STORAGE con java.io.File, cartella scelta con ACTION_OPEN_DOCUMENT_TREE e salvata come percorso. Provato sul Pixel 11 Pro (API 37) con un'app esplorativa (applicationId com.totocastaldi.android.gitpull.spike001 e .reader, fuori dal repository): clone reale di github.com/toto-castaldi/android-git-pull in /storage/emulated/0/SpikeGit001/repo, pull fast-forward reale dal remoto dopo reset a HEAD~3 (anche dopo force-stop), lettura dei file via SAF da un'altra app senza permessi, sovrascrivi con il remoto su un file modificato da un'altra app. Scartati: SAF (JGit non usa URI e la concessione non apre i percorsi, EACCES), scoped storage in Documents/ (file creati da altre app invisibili, git status falso), Android/data (non leggibile da altre app). Non provati: riavvio del telefono e reinstallazione (adb instabile, Pixel condiviso). Design aggiornato (integrations, security, README); decisione aperta chiusa. Gate verde. Nessun token usato: logcat senza credenziali.",
+  "manual_checks": [
+    "Dopo il prossimo merge su main di github.com/toto-castaldi/android-git-pull, ripetere un pull sul Pixel nella copia /storage/emulated/0/SpikeGit001/repo (app spike001 dal branch, op=pull) e vedere un fast-forward verso il nuovo commit"
+  ],
+  "manual_check_result": "L'utente riferisce di aver già verificato sul Pixel il pull nella copia SpikeGit001/repo con l'app spike001. origin/main era ancora a fbc630f: nessun commit nuovo dopo il merge, il fast-forward reale resta quello provato dal worker dopo reset a HEAD~3.",
+  "closed_at": "2026-12-01"
 }
