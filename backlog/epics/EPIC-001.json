@@ -1,5 +1,5 @@
 {
   "id": "EPIC-001",
-  "title": "Project foundation",
-  "scope": "project initialization, scaffold, quality gate, local runtime and process tooling."
+  "title": "Fondamenta del progetto",
+  "scope": "inizializzazione, scaffold, quality gate, toolchain, spike tecnici, build release e strumenti di processo."
 }

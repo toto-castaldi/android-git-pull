@@ -1,5 +1,5 @@
 {
   "id": "v0.1.0",
-  "goal": "<one or two sentences describing what v0.1.0 delivers; defined during the kickoff>",
+  "goal": "Dal Pixel di riferimento l'utente registra i propri repository git HTTPS, pubblici o privati con token, li clona in cartelle dello storage condiviso e li aggiorna con un tocco, singolarmente o tutti insieme, con strategia solo fast-forward o sovrascrivi con il remoto; distribuita come APK release firmato.",
   "state": "Open"
 }
