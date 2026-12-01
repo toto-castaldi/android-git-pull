@@ -1,0 +1,5 @@
+{
+  "id": "EPIC-003",
+  "title": "Sincronizzazione",
+  "scope": "clone e pull dei repository dal remoto, strategie di pull ed esiti delle operazioni."
+}

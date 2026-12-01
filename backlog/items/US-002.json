@@ -1,0 +1,28 @@
+{
+  "id": "US-002",
+  "title": "Clonare un repository",
+  "version": "v0.1.0",
+  "epic": "EPIC-003",
+  "module": "MOD-002",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [
+    "US-001",
+    "SPIKE-002"
+  ],
+  "requirements": [
+    "REQ-SYNC-001"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/invariants"
+  ],
+  "description": "Come utente voglio clonare un repository registrato nella sua cartella, per avere i file sul dispositivo.",
+  "acceptance_criteria": [
+    "Per un repository mai clonato l'utente avvia il clone; l'elenco mostra l'operazione in corso, l'interfaccia resta utilizzabile e al termine mostra l'esito con data e ora.",
+    "Il clone di un repository privato con token e di uno pubblico senza token riesce sul Pixel di riferimento e i file sono leggibili da un'altra app.",
+    "Errori di rete, autenticazione, URL o branch inesistente producono un esito fallito con il motivo, senza lasciare un repository parziale nella cartella (test unitari JVM su repository locali di prova).",
+    "Il logcat durante il clone non contiene il token."
+  ]
+}
