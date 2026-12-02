@@ -4,16 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,23 +32,21 @@ import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.FailureReason
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.SyncResult
+import com.totocastaldi.android.gitpull.repo.canSync
 import java.text.DateFormat
 import java.util.Date
 
-/** List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003). */
+/**
+ * List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003), its
+ * Sync button starts its operation (REQ-SYNC-001), shown as running until its outcome is recorded.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RepoListScreen(
-    state: RepoListState,
-    hasAllFilesAccess: Boolean,
-    onAdd: () -> Unit,
-    onEdit: (RepoConfig) -> Unit,
-    onOpenAccessSettings: () -> Unit
-) {
+fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: RepoListActions) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, modifier = Modifier.testTag(TAG_ADD)) {
+            ExtendedFloatingActionButton(onClick = actions.onAdd, modifier = Modifier.testTag(TAG_ADD)) {
                 Text(stringResource(R.string.action_add_repo))
             }
         }
@@ -55,7 +57,7 @@ fun RepoListScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!hasAllFilesAccess) {
-                item { AllFilesAccessCard(onOpenAccessSettings) }
+                item { AllFilesAccessCard(actions.onOpenAccessSettings) }
             }
             if (state.loaded && state.repos.isEmpty()) {
                 item {
@@ -64,10 +66,25 @@ fun RepoListScreen(
                     }
                 }
             }
-            items(state.repos, key = { it.id }) { repo -> RepoCard(repo, onClick = { onEdit(repo) }) }
+            items(state.repos, key = { it.id }) { repo ->
+                RepoCard(
+                    repo = repo,
+                    syncing = repo.id in state.syncing,
+                    onClick = { actions.onEdit(repo) },
+                    onSync = { actions.onSync(repo) }
+                )
+            }
         }
     }
 }
+
+/** What the list does on the user's actions. */
+class RepoListActions(
+    val onAdd: () -> Unit,
+    val onEdit: (RepoConfig) -> Unit,
+    val onOpenAccessSettings: () -> Unit,
+    val onSync: (RepoConfig) -> Unit
+)
 
 @Composable
 private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
@@ -84,7 +101,7 @@ private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
 }
 
 @Composable
-private fun RepoCard(repo: RepoConfig, onClick: () -> Unit) {
+private fun RepoCard(repo: RepoConfig, syncing: Boolean, onClick: () -> Unit, onSync: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(repo.name, style = MaterialTheme.typography.titleMedium)
@@ -106,7 +123,27 @@ private fun RepoCard(repo: RepoConfig, onClick: () -> Unit) {
                 Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
             }
             Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
+            SyncRow(syncing = syncing, enabled = repo.canSync(), onSync = onSync)
         }
+    }
+}
+
+@Composable
+private fun SyncRow(syncing: Boolean, enabled: Boolean, onSync: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (syncing) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp).testTag(TAG_SYNC_PROGRESS), strokeWidth = 2.dp)
+            Text(stringResource(R.string.sync_running), style = MaterialTheme.typography.bodyMedium)
+        }
+        FilledTonalButton(
+            onClick = onSync,
+            enabled = enabled && !syncing,
+            modifier = Modifier.testTag(TAG_SYNC)
+        ) { Text(stringResource(R.string.action_sync)) }
     }
 }
 
@@ -142,3 +179,5 @@ private fun reasonLabel(reason: FailureReason): Int = when (reason) {
 const val TAG_ADD = "add"
 const val TAG_REPO = "repo"
 const val TAG_ACCESS_CARD = "accessCard"
+const val TAG_SYNC = "sync"
+const val TAG_SYNC_PROGRESS = "syncProgress"

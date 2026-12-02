@@ -242,4 +242,31 @@ class RepoRepositoryTest {
     fun newRepoDoesNotPrintTheToken() {
         assertFalse(NewRepo("https://h/x.git", "", "/f", "secret-token").toString().contains("secret-token"))
     }
+
+    @Test
+    fun recordSyncSavesTheOutcomeOfTheRepository() {
+        val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
+        val result = SyncResult.Failure(9L, FailureReason.NETWORK)
+
+        assertEquals(result, repository.recordSync(repo.id, "main", result)?.lastSync)
+        assertEquals(result, reloaded().lastSync)
+    }
+
+    @Test
+    fun recordSyncIgnoresARemovedRepositoryOrAChangedBranch() {
+        val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
+
+        assertNull(repository.recordSync(repo.id, "other", SyncResult.Success(9L, false)))
+        assertNull(repository.recordSync("missing", "main", SyncResult.Success(9L, false)))
+        assertEquals(SyncResult.Never, reloaded().lastSync)
+    }
+
+    @Test
+    fun tokenIsReadOnlyForARepositoryThatHasOne() {
+        val withToken = (repository.add(NewRepo("https://h/a.git", "", "/f/a", "tok")) as AddResult.Added).repo
+        val without = (repository.add(NewRepo("https://h/b.git", "", "/f/b", "")) as AddResult.Added).repo
+
+        assertEquals("tok", repository.token(withToken))
+        assertNull(repository.token(without))
+    }
 }

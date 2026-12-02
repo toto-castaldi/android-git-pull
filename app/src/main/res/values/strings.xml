@@ -13,12 +13,14 @@
     <string name="sync_success">Synchronized on %1$s</string>
     <string name="sync_success_up_to_date">Up to date on %1$s</string>
     <string name="sync_failure">Failed on %1$s: %2$s</string>
+    <string name="action_sync">Sync</string>
+    <string name="sync_running">Syncing…</string>
     <string name="reason_network">network error</string>
     <string name="reason_authentication">authentication failed</string>
     <string name="reason_remote_or_branch_not_found">remote repository or branch not found</string>
     <string name="reason_local_changes">the local copy has changes</string>
     <string name="reason_diverged">the local history diverges from the remote</string>
-    <string name="reason_storage">storage error</string>
+    <string name="reason_storage">storage error: the folder is not empty or cannot be written</string>
     <string name="reason_other">unexpected error</string>
 
     <!-- Add form (REQ-REPO-002) -->

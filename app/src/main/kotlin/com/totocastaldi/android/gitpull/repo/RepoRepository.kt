@@ -114,6 +114,22 @@ class RepoRepository(
         return repo
     }
 
+    /** The saved token of [repo], null if it has none. */
+    fun token(repo: RepoConfig): String? = if (repo.hasToken) tokens.read(repo.id) else null
+
+    /**
+     * Records [result] as the last synchronization of the repository [id], if it still exists and still follows
+     * [branch], the branch the operation used; otherwise nothing changes. Returns the updated repository.
+     */
+    fun recordSync(id: String, branch: String?, result: SyncResult): RepoConfig? {
+        val existing = list()
+        val repo = existing.firstOrNull { it.id == id && it.branch == branch }?.copy(lastSync = result) ?: return null
+        val updated = existing.map { if (it.id == id) repo else it }
+        persistence.save(updated)
+        cache = updated
+        return repo
+    }
+
     /**
      * Removes the repository [id] from the list and deletes its token. The files of its folder are not
      * touched (docs/design/invariants.md).

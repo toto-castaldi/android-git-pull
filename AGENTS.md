@@ -67,7 +67,7 @@ Closing gate (`docs/PROCESS.md` §6):
 
 Preparation: JDK 21 e Android SDK con `ANDROID_HOME` impostato (o `sdk.dir` in `local.properties`); il wrapper scarica Gradle e Gradle le dipendenze al primo avvio.
 
-Integration and end-to-end suites: `./gradlew connectedDebugAndroidTest` (test strumentali in `src/androidTest/kotlin`) con il Pixel 11 Pro collegato via USB con il debug USB (se `adb devices` è vuoto o mostra `unauthorized`, chiedere all'utente di collegarlo o di accettare la chiave `adb` sul telefono), sbloccato e visibile in `adb devices`, negli item che toccano interfaccia, Keystore o accesso alle cartelle; verifiche end-to-end con clone e pull reali di repository HTTPS (pubblico e privato con token) per i criteri che coinvolgono un remoto. Non simulare il remoto per dichiarare verificata un'integrazione reale.
+Integration and end-to-end suites: `./gradlew :git:testDebugUnitTest -Pintegration` (test JVM di `:git` su cartelle temporanee e repository locali, `*IntegrationTest`); `./gradlew connectedDebugAndroidTest` (test strumentali in `src/androidTest/kotlin`) con il Pixel 11 Pro collegato via USB con il debug USB (se `adb devices` è vuoto o mostra `unauthorized`, chiedere all'utente di collegarlo o di accettare la chiave `adb` sul telefono), sbloccato e visibile in `adb devices`, negli item che toccano interfaccia, Keystore o accesso alle cartelle; verifiche end-to-end con clone e pull reali di repository HTTPS (pubblico e privato con token) per i criteri che coinvolgono un remoto. Non simulare il remoto per dichiarare verificata un'integrazione reale.
 
 ## 7. Definition of Done additions
 
