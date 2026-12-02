@@ -36,8 +36,8 @@ Unless a different decision is recorded in the backlog and in the technical desi
 
 - Kotlin su Android (JDK 21); minSdk e targetSdk = API level del Pixel 11 Pro di riferimento, nel version catalog (`docs/design/configuration.md`)
 - Gradle (Kotlin DSL) solo tramite il wrapper, dipendenze nel version catalog
-- Jetpack Compose (Material 3); JGit per le operazioni git (versione decisa da SPIKE-002)
-- Nessun database: configurazione nello storage privato dell'app, token cifrati con una chiave dell'Android Keystore, copie di lavoro nelle cartelle scelte dall'utente (accesso deciso da SPIKE-001)
+- Jetpack Compose (Material 3); JGit per le operazioni git (versione nel version catalog, ADR-002)
+- Nessun database: configurazione nello storage privato dell'app, token cifrati con una chiave dell'Android Keystore, copie di lavoro nelle cartelle scelte dall'utente (accesso con `MANAGE_EXTERNAL_STORAGE`, ADR-001)
 - JUnit (test unitari JVM), test strumentali Android sul dispositivo
 - Runtime locale: Pixel 11 Pro (API 37) collegato via USB con il debug USB di `adb` (dettagli in `docs/design/configuration.md`)
 
