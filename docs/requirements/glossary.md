@@ -4,7 +4,7 @@ Terms used consistently in requirements, backlog and code.
 
 - **Repository:** voce dell'elenco dell'app che collega un repository remoto a una cartella locale; in codice `Repository` (o `RepoConfig` per la sola configurazione).
 - **Remoto:** il repository git sul server, identificato da un URL HTTPS.
-- **Branch seguito:** il branch remoto clonato e aggiornato per un repository; se non indicato, il branch predefinito del remoto.
+- **Branch seguito:** il branch remoto clonato e aggiornato per un repository; se non indicato, il branch predefinito del remoto al momento del clone.
 - **Cartella locale:** cartella dello storage condiviso, scelta dall'utente, che contiene la copia di lavoro del repository.
 - **Copia locale:** il contenuto git della cartella locale (working tree e `.git`).
 - **Token:** credenziale di accesso HTTPS (personal access token) di un repository privato.

@@ -50,6 +50,13 @@ class GitErrorsTest {
     }
 
     @Test
+    fun branchMissingAtFetchIsNotFound() {
+        val spec = "refs/heads/feature"
+        val error = api(LowTransportException(MessageFormat.format(JGitText.get().remoteDoesNotHaveSpec, spec)))
+        assertEquals(GitFailure.REMOTE_OR_BRANCH_NOT_FOUND, GitErrors.reasonOf(error))
+    }
+
+    @Test
     fun invalidRemoteIsNotFound() {
         val error = InvalidRemoteException(MessageFormat.format(JGitText.get().invalidURL, "https://"))
         assertEquals(GitFailure.REMOTE_OR_BRANCH_NOT_FOUND, GitErrors.reasonOf(error))
@@ -95,5 +102,7 @@ class GitErrorsTest {
     fun requestHidesTheToken() {
         val request = CloneRequest("https://example.com/r.git", null, "/storage/emulated/0/r", "secret-token")
         assertFalse(request.toString().contains("secret-token"))
+        val pull = PullRequest("https://example.com/r.git", null, "/storage/emulated/0/r", PullMode.OVERWRITE, "t0ken")
+        assertFalse(pull.toString().contains("t0ken"))
     }
 }
