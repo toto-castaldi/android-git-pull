@@ -29,6 +29,7 @@
   "manual_checks": [
     "Sul Pixel, nell'app debug installata, toccare la riga 'test-private' (ultima dell'elenco, già configurata sulla cartella Documents/e2e-us002-private), inserire il token del repository e salvare, poi toccare il suo Sync, non coperto dal pulsante 'Add repository': atteso 'Up to date on …' (o 'Synchronized on …'); infine 'adb logcat -d -b all | grep -E \"x-access-token|ghp_|github_pat_\"' non trova nulla."
   ],
+  "manual_check_result": "L'utente sul Pixel ha inserito il token di test-private nell'app debug e toccato Sync (non più coperto da Add repository): pull riuscito; adb logcat -d -b all | grep -E \"x-access-token|ghp_|github_pat_\" non trova nulla (0 righe).",
   "changelog": "Added: Sync di un repository già clonato lo aggiorna dal remoto in solo fast-forward o sovrascrivendo la copia locale",
   "closed_at": "2026-12-02"
 }
