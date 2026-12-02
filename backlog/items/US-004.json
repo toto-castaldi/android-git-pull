@@ -27,6 +27,7 @@
   "manual_checks": [
     "Sul Pixel, nell'app debug installata (configurazione di prova: righe pub-ff, pub-new, missing-branch, test-private, pub-ow), toccare la riga 'test-private', inserire il token del repository e salvare, poi toccare 'Update all': atteso 'test-private' con 'Up to date on …' o 'Synchronized on …' e lo snackbar con i conteggi; infine 'adb logcat -d -b all | grep -E \"x-access-token|ghp_|github_pat_\"' non trova nulla."
   ],
+  "manual_check_result": "Verificato dall'utente sul Pixel 11 Pro con l'APK debug del branch: inserito il token in 'test-private', toccato Update all; 'test-private' riuscito e snackbar con i conteggi riusciti/falliti; logcat senza x-access-token, ghp_ o github_pat_.",
   "changelog": "Added: comando Update all che clona o aggiorna tutti i repository uno alla volta e riassume riusciti e falliti",
   "closed_at": "2026-12-02"
 }
