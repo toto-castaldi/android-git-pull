@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-005-modificare-e-rimuovere-un-repository",
   "dependencies": [
     "US-001"
   ],
@@ -22,5 +23,8 @@
     "L'utente modifica nome, branch, token e strategia di pull; URL e cartella non sono modificabili.",
     "La rimozione chiede conferma, toglie il repository dall'elenco e cancella il suo token dal Keystore.",
     "Dopo la rimozione i file della cartella locale sono invariati (test strumentale sul Pixel di riferimento)."
-  ]
+  ],
+  "outcome": "Un tocco sulla riga dell'elenco apre la schermata di modifica (stesso modulo dell'aggiunta): nome (nuovo campo name in repos.json, null = derivato dall'URL), branch, token e strategia modificabili, URL e cartella in sola lettura. Token vuoto = mantieni, nuovo valore = sostituisci (con ripristino del precedente se la configurazione non si salva), azione Remove token che lo cancella dal Keystore. Cambiare il branch riporta lastSync a Never, gli altri cambiamenti lo mantengono. Remove apre un dialogo di conferma e toglie il repository dall'elenco cancellandone il token, senza toccare la cartella. Verificato: gate verde (ktlint, detekt, lint, compile, 33 test JVM con 10 nuovi in RepoRepositoryTest/RepoConfigCodecTest, assembleDebug); connectedDebugAndroidTest sul Pixel 11 Pro (API 37) 18/18 verdi, con i 4 nuovi test di EditRemoveRepoFlowTest che guidano l'interfaccia reale: modifica dei campi e campi in sola lettura, token mantenuto, Remove token, rimozione con annullamento e conferma e confronto di percorso, dimensione, data di modifica e contenuto dei file della cartella (inclusa .git) prima e dopo; ogni test verifica che il logcat non contenga i token. Nessuna nuova dipendenza.",
+  "changelog": "Added: modifica di nome, branch, token e strategia di un repository e rimozione con conferma che non tocca i file della cartella",
+  "closed_at": "2026-12-02"
 }

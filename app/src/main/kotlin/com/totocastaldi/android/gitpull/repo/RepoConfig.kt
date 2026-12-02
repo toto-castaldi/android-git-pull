@@ -44,6 +44,7 @@ sealed interface SyncResult {
 /**
  * One configured repository (docs/design/data-model.md). [folder] is the absolute path in the shared storage
  * (ADR-001); the token is never part of the configuration, only whether one is saved ([hasToken]).
+ * [customName] is the name chosen by the user, null when the name derived from the URL is used.
  */
 @Serializable
 data class RepoConfig(
@@ -53,10 +54,11 @@ data class RepoConfig(
     val folder: String,
     val hasToken: Boolean = false,
     val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY,
-    val lastSync: SyncResult = SyncResult.Never
+    val lastSync: SyncResult = SyncResult.Never,
+    @SerialName("name") val customName: String? = null
 ) {
-    /** Name shown in the list, derived from the URL. */
-    val name: String get() = RepoNames.fromUrl(url)
+    /** Name shown in the list: the one chosen by the user, otherwise derived from the URL. */
+    val name: String get() = customName ?: RepoNames.fromUrl(url)
 }
 
 /** Derivation of the displayed name of a repository. */

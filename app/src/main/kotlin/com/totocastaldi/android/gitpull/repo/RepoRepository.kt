@@ -14,6 +14,15 @@ data class NewRepo(
     override fun toString(): String = "NewRepo(url=$url, branch=$branch, folder=$folder, strategy=$strategy)"
 }
 
+/**
+ * What the user can change in a repository (REQ-REPO-003); URL and folder never change. An empty [token]
+ * keeps the saved one, any other value replaces it. An empty [name] means the name derived from the URL.
+ */
+data class RepoEdit(val name: String, val branch: String, val token: String, val strategy: PullStrategy) {
+    // The token never appears in logs or messages, not even through toString.
+    override fun toString(): String = "RepoEdit(name=$name, branch=$branch, strategy=$strategy)"
+}
+
 /** Outcome of adding a repository. */
 sealed interface AddResult {
     data class Added(val repo: RepoConfig) : AddResult
@@ -61,5 +70,60 @@ class RepoRepository(
         }
         cache = updated
         return AddResult.Added(repo)
+    }
+
+    /**
+     * Applies [edit] to the repository [id] and returns it. A new branch makes it never synchronized again;
+     * name, strategy and token keep its last synchronization. If the configuration cannot be saved, the
+     * token saved before is put back.
+     */
+    fun update(id: String, edit: RepoEdit): RepoConfig {
+        val existing = list()
+        val old = existing.first { it.id == id }
+        val branch = edit.branch.trim().ifEmpty { null }
+        val name = edit.name.trim().takeUnless { it.isEmpty() || it == RepoNames.fromUrl(old.url) }
+        val token = edit.token.trim()
+        val repo = old.copy(
+            customName = name,
+            branch = branch,
+            strategy = edit.strategy,
+            hasToken = old.hasToken || token.isNotEmpty(),
+            lastSync = if (branch == old.branch) old.lastSync else SyncResult.Never
+        )
+        val previousToken = if (token.isNotEmpty() && old.hasToken) tokens.read(id) else null
+        if (token.isNotEmpty()) tokens.save(id, token)
+        val updated = existing.map { if (it.id == id) repo else it }
+        runCatching { persistence.save(updated) }.onFailure {
+            if (token.isNotEmpty()) {
+                if (previousToken != null) tokens.save(id, previousToken) else tokens.delete(id)
+            }
+            throw it
+        }
+        cache = updated
+        return repo
+    }
+
+    /** Deletes the token of the repository [id] from the Keystore store and returns the repository. */
+    fun removeToken(id: String): RepoConfig {
+        val existing = list()
+        val repo = existing.first { it.id == id }.copy(hasToken = false)
+        val updated = existing.map { if (it.id == id) repo else it }
+        persistence.save(updated)
+        cache = updated
+        tokens.delete(id)
+        return repo
+    }
+
+    /**
+     * Removes the repository [id] from the list and deletes its token. The files of its folder are not
+     * touched (docs/design/invariants.md).
+     */
+    fun remove(id: String) {
+        val existing = list()
+        val repo = existing.firstOrNull { it.id == id } ?: return
+        val updated = existing - repo
+        persistence.save(updated)
+        cache = updated
+        tokens.delete(id)
     }
 }

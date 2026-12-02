@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import com.totocastaldi.android.gitpull.repo.AddResult
 import com.totocastaldi.android.gitpull.repo.FolderChoice
 import com.totocastaldi.android.gitpull.repo.FolderPaths
 import com.totocastaldi.android.gitpull.repo.NewRepo
+import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
@@ -44,9 +46,10 @@ import com.totocastaldi.android.gitpull.ui.AddRepoScreen
 import com.totocastaldi.android.gitpull.ui.RepoListScreen
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.SaveOutcome
+import com.totocastaldi.android.gitpull.ui.of
 import com.totocastaldi.android.gitpull.ui.validationMessage
 
-/** Single activity of the app: repository list and add form. */
+/** Single activity of the app: repository list and add and edit form. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,7 +75,8 @@ class MainActivity : ComponentActivity() {
 internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     val state by model.state.collectAsState()
     var adding by rememberSaveable { mutableStateOf(false) }
-    var form by rememberSaveable(stateSaver = AddRepoFormSaver) { mutableStateOf(AddRepoForm()) }
+    val formState = rememberSaveable(stateSaver = AddRepoFormSaver) { mutableStateOf(AddRepoForm()) }
+    var form by formState
     // Not saveable: the token must not end up in the saved instance state.
     val token = remember { TextFieldState() }
     var hasAccess by remember { mutableStateOf(Environment.isExternalStorageManager()) }
@@ -96,21 +100,13 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
 
     if (adding) {
         BackHandler { adding = false }
-        val actions = AddRepoActions(
-            onChange = { form = it },
-            onChooseFolder = { folderPicker.launch(null) },
-            onSave = {
-                if (requireAccess()) {
-                    form = form.copy(saving = true, error = null)
-                    model.add(NewRepo(form.url, form.branch, form.folder, token.text.toString(), form.strategy)) {
-                        form = form.after(it)
-                        adding = !(it is SaveOutcome.Done && it.result is AddResult.Added)
-                        if (!adding) token.clearText()
-                    }
-                }
-            },
-            onBack = { adding = false }
-        )
+        val actions = if (form.editing) {
+            editActions(model, FormHost(formState, token) { adding = false })
+        } else {
+            addActions(model, FormHost(formState, token) { adding = false }, requireAccess) {
+                folderPicker.launch(null)
+            }
+        }
         AddRepoScreen(form, token, actions)
     } else {
         RepoListScreen(
@@ -122,6 +118,11 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                 adding = true
                 requireAccess()
             },
+            onEdit = { repo ->
+                form = AddRepoForm.of(repo)
+                token.clearText()
+                adding = true
+            },
             onOpenAccessSettings = onOpenAccessSettings
         )
     }
@@ -129,6 +130,82 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     if (askAccess && !hasAccess) {
         AllFilesAccessDialog(onOpenAccessSettings, onClose = { askAccess = false })
     }
+}
+
+/** State shared by the add and edit form: the form, the token kept only in memory and how to close it. */
+private class FormHost(val form: MutableState<AddRepoForm>, val token: TextFieldState, val onClose: () -> Unit)
+
+/** Actions of the add form (REQ-REPO-002): the repository is saved only with all files access. */
+private fun addActions(
+    model: RepoViewModel,
+    host: FormHost,
+    requireAccess: () -> Boolean,
+    onChooseFolder: () -> Unit
+): AddRepoActions = with(host) {
+    AddRepoActions(
+        onChange = { form.value = it },
+        onChooseFolder = onChooseFolder,
+        onSave = {
+            if (requireAccess()) {
+                val saving = form.value.copy(saving = true, error = null)
+                form.value = saving
+                model.add(NewRepo(saving.url, saving.branch, saving.folder, token.text.toString(), saving.strategy)) {
+                    form.value = form.value.after(it)
+                    if (it is SaveOutcome.Done && it.result is AddResult.Added) {
+                        token.clearText()
+                        onClose()
+                    }
+                }
+            }
+        },
+        onBack = onClose
+    )
+}
+
+/** Actions of the edit form: save, remove the token, remove the repository (REQ-REPO-003). */
+private fun editActions(model: RepoViewModel, host: FormHost): AddRepoActions = with(host) {
+    val id = requireNotNull(form.value.editingId)
+    val update = { change: (AddRepoForm) -> AddRepoForm -> form.value = change(form.value) }
+    AddRepoActions(
+        onChange = { form.value = it },
+        onChooseFolder = {},
+        onSave = {
+            update { it.copy(saving = true, error = null) }
+            val edited = form.value
+            model.update(id, RepoEdit(edited.name, edited.branch, token.text.toString(), edited.strategy)) { saved ->
+                if (saved) {
+                    token.clearText()
+                    onClose()
+                } else {
+                    update { it.copy(saving = false, error = R.string.error_save_failed) }
+                }
+            }
+        },
+        onBack = onClose,
+        onRemoveToken = {
+            update { it.copy(saving = true, error = null) }
+            model.removeToken(id) { removed ->
+                update {
+                    if (removed) {
+                        it.copy(saving = false, hasToken = false)
+                    } else {
+                        it.copy(saving = false, error = R.string.error_remove_token_failed)
+                    }
+                }
+            }
+        },
+        onRemove = {
+            update { it.copy(saving = true, error = null) }
+            model.remove(id) { removed ->
+                if (removed) {
+                    token.clearText()
+                    onClose()
+                } else {
+                    update { it.copy(saving = false, error = R.string.error_remove_failed) }
+                }
+            }
+        }
+    )
 }
 
 @Composable
