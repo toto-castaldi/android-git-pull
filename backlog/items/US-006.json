@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-006-icona-dell-app",
   "dependencies": [],
   "requirements": [
@@ -21,5 +21,11 @@
     "Il disegno resta entro la zona sicura dell'icona adattiva: nessun elemento è tagliato con le maschere cerchio, squircle e quadrato arrotondato.",
     "Sul Pixel di riferimento l'icona compare nel launcher e nelle informazioni dell'app, e con le icone a tema attive compare la versione monocromatica.",
     "L'icona è un disegno originale: non riusa file del logo ufficiale di git né di altre app, e non aggiunge dipendenze."
-  ]
+  ],
+  "outcome": "Icona adattiva vettoriale originale (sfondo #1A1230, rombo git #9C68D4 con tronco, ramo e nodi ambra/corallo/chiaro, due frecce circolari ambra e corallo; monocromatica con rombo a contorno), riferita dal manifest come icon e roundIcon al posto dell'icona predefinita; nessuna dipendenza. Zona sicura verificata rendendo i drawable sull'host con rsvg-convert nelle maschere cerchio, squircle e quadrato arrotondato (tutti gli elementi entro raggio 32 su 33). Gate verde. Non verificata sul Pixel: sul telefono è installato l'APK release firmato e l'APK debug non si installa sopra (INSTALL_FAILED_UPDATE_INCOMPATIBLE); disinstallare cancellerebbe la configurazione dell'utente e la firma release non è disponibile all'agente.",
+  "manual_checks": [
+    "Installare sul Pixel l'APK release firmato di questo branch (assembleRelease, adb install -r) e verificare che l'icona compaia nel launcher e in Impostazioni > App > Git Pull, che non sia tagliata, e che con Sfondo e stile > Icone a tema attive compaia la versione monocromatica"
+  ],
+  "changelog": "Added: icona dell'app ispirata al logo di git con frecce di sincronizzazione, anche nella versione per le icone a tema",
+  "closed_at": "2026-12-02"
 }
