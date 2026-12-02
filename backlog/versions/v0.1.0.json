@@ -1,5 +1,8 @@
 {
   "id": "v0.1.0",
   "goal": "Dal Pixel di riferimento l'utente registra i propri repository git HTTPS, pubblici o privati con token, li clona in cartelle dello storage condiviso e li aggiorna con un tocco, singolarmente o tutti insieme, con strategia solo fast-forward o sovrascrivi con il remoto; distribuita come APK release firmato.",
-  "state": "Open"
+  "state": "Open",
+  "scope_changes": [
+    "2026-12-02: Aggiunto US per l'icona dell'app (REQ-NFR-007), su richiesta dell'utente."
+  ]
 }

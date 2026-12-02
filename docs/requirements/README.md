@@ -31,6 +31,7 @@ Tenere aggiornata sul telefono una copia locale di alcuni repository git (note, 
 - Clone e pull manuale di un repository, con strategia `solo fast-forward` o `sovrascrivi con il remoto` (REQ-SYNC-001, REQ-SYNC-002).
 - Aggiorna tutti (REQ-SYNC-003).
 - APK release firmato pubblicato su GitHub Releases (REQ-NFR-006).
+- Icona dell'app ispirata al logo di git e alla sincronizzazione, nella palette delle app di toto-castaldi (REQ-NFR-007).
 
 ### Out of scope for v0.1.0
 

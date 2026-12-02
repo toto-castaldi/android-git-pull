@@ -1,0 +1,24 @@
+{
+  "id": "US-006",
+  "title": "Icona dell'app",
+  "version": "v0.1.0",
+  "epic": "EPIC-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-NFR-007"
+  ],
+  "design_references": [
+    "design/configuration"
+  ],
+  "description": "Come utente voglio un'icona dell'app riconoscibile, ispirata al logo di git con un richiamo alla sincronizzazione e nei colori delle app di toto-castaldi, per trovarla subito nel launcher.",
+  "acceptance_criteria": [
+    "L'icona è un'icona adattiva (risorse vettoriali di primo piano, sfondo e monocromatica, riferite dal manifest come icona e icona tonda) che sostituisce quella predefinita dello scaffold.",
+    "Il disegno richiama il logo di git (rombo con rami e nodi) e contiene un elemento di sincronizzazione (frecce circolari), in stile piatto senza gradienti, con i soli colori della palette di REQ-NFR-007.",
+    "Il disegno resta entro la zona sicura dell'icona adattiva: nessun elemento è tagliato con le maschere cerchio, squircle e quadrato arrotondato.",
+    "Sul Pixel di riferimento l'icona compare nel launcher e nelle informazioni dell'app, e con le icone a tema attive compare la versione monocromatica.",
+    "L'icona è un disegno originale: non riusa file del logo ufficiale di git né di altre app, e non aggiunge dipendenze."
+  ]
+}
