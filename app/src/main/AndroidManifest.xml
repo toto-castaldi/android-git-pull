@@ -5,8 +5,13 @@
     <!-- Only for HTTPS connections to the repositories configured by the user (REQ-NFR-004). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- "All files access": JGit works with file paths in the folders chosen by the user (ADR-001). -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     <!-- Added by androidx.core for receivers on API levels below 33; minSdk is 37 and the app declares
-         INTERNET only (REQ-NFR-004). -->
+         only the permissions it needs (REQ-NFR-004). -->
     <permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         tools:node="remove" />
@@ -16,6 +21,7 @@
 
     <!-- Configuration and tokens stay out of backups and device transfers (docs/design/security.md). -->
     <application
+        android:name=".GitPullApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"

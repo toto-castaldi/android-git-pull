@@ -1,4 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Git Pull</string>
+
+    <!-- Repository list (REQ-REPO-001) -->
+    <string name="list_empty">No repositories yet. Tap Add to configure one.</string>
+    <string name="action_add_repo">Add repository</string>
+    <string name="repo_folder">Folder: %1$s</string>
+    <string name="repo_branch">Branch: %1$s</string>
+    <string name="repo_branch_default">Branch: remote default</string>
+    <string name="repo_token_saved">Access token saved</string>
+    <string name="sync_never">Never synchronized</string>
+    <string name="sync_success">Synchronized on %1$s</string>
+    <string name="sync_success_up_to_date">Up to date on %1$s</string>
+    <string name="sync_failure">Failed on %1$s: %2$s</string>
+    <string name="reason_network">network error</string>
+    <string name="reason_authentication">authentication failed</string>
+    <string name="reason_remote_or_branch_not_found">remote repository or branch not found</string>
+    <string name="reason_local_changes">the local copy has changes</string>
+    <string name="reason_diverged">the local history diverges from the remote</string>
+    <string name="reason_storage">storage error</string>
+    <string name="reason_other">unexpected error</string>
+
+    <!-- Add form (REQ-REPO-002) -->
+    <string name="add_title">Add repository</string>
+    <string name="action_back">Back</string>
+    <string name="field_url">Remote URL (HTTPS)</string>
+    <string name="field_branch">Branch (optional)</string>
+    <string name="field_branch_hint">Empty: the default branch of the remote</string>
+    <string name="field_folder">Local folder</string>
+    <string name="folder_none">No folder chosen</string>
+    <string name="action_choose_folder">Choose folder</string>
+    <string name="field_token">Access token (optional)</string>
+    <string name="field_token_hint">For private repositories. It is stored encrypted and never shown again.</string>
+    <string name="field_strategy">Pull strategy</string>
+    <string name="strategy_fast_forward_only">Fast-forward only</string>
+    <string name="strategy_fast_forward_only_hint">Fails without changing any file if the local copy has changes or diverges.</string>
+    <string name="strategy_overwrite">Overwrite with the remote</string>
+    <string name="strategy_overwrite_hint">The local copy becomes identical to the remote: local changes are discarded.</string>
+    <string name="action_save">Save</string>
+    <string name="error_save_failed">The repository could not be saved.</string>
+
+    <!-- Validation (REQ-REPO-002) -->
+    <string name="error_url_empty">Enter the URL of the remote repository.</string>
+    <string name="error_url_not_https">Only HTTPS URLs are supported (https://…).</string>
+    <string name="error_url_invalid">This is not a valid URL.</string>
+    <string name="error_url_with_credentials">The URL must not contain a user name or password: use the access token field.</string>
+    <string name="error_folder_missing">Choose the local folder.</string>
+    <string name="error_folder_in_use">This folder is already used by another repository, or contains or is inside its folder.</string>
+    <string name="error_folder_not_primary">Choose a folder in the internal shared storage of the device.</string>
+    <string name="error_folder_app_private">Folders under Android/data and Android/obb cannot be used.</string>
+
+    <!-- All files access (ADR-001) -->
+    <string name="permission_title">All files access needed</string>
+    <string name="permission_text">Git Pull clones and updates repositories in folders of the shared storage that other apps can read. Allow \"All files access\" for Git Pull in the settings.</string>
+    <string name="permission_open_settings">Open settings</string>
+    <string name="permission_later">Not now</string>
 </resources>

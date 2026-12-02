@@ -6,7 +6,7 @@ L'app legge soltanto dal remoto: niente commit né push. Non usa account, server
 
 ## Stato
 
-In sviluppo verso la v0.1.0: c'è lo scaffold Gradle (moduli `:app` e `:git`, quality gate), ancora senza funzionalità. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
+In sviluppo verso la v0.1.0: l'app mostra l'elenco dei repository e permette di aggiungerne uno (URL HTTPS, branch, cartella, token cifrato, strategia di pull); clone e pull non ci sono ancora. Al primo avvio l'app chiede il permesso "Accesso a tutti i file", necessario per lavorare nelle cartelle dello storage condiviso. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
 
 ## Prerequisiti
 
