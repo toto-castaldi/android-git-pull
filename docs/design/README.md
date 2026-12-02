@@ -1,6 +1,6 @@
 # Technical design — android-git-pull
 
-**Target version:** v0.1.0
+**Target version:** none
 
 The *how* of the project, one file per topic (`docs/process/docs.md` §2). Requirements are in `docs/requirements/`. Items reference a topic as `design/<topic>` (the file `docs/design/<topic>.md`). Topics grow with the items that introduce or change design choices; relevant decisions with meaningful alternatives go into `docs/adr/`. List the topics with `python3 .agents/tools/backlog.py docs`; read only the files you need.
 
@@ -17,7 +17,7 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 | Configurazione | Elenco dei repository nello storage privato dell'app; token cifrati con una chiave AES dell'Android Keystore | Nessun database necessario per pochi repository; i token non escono mai in chiaro (`security.md`) |
 | Strategie di pull | Fast-forward esplicito oppure fetch e reset hard al branch remoto più pulizia dei file non tracciati | Comportamento prevedibile, senza merge né conflitti da risolvere sul telefono (`invariants.md`) |
 | Storage condiviso | JGit su `java.io.File` con il permesso `MANAGE_EXTERNAL_STORAGE`, cartella scelta con il selettore di sistema | SAF non dà percorsi a JGit e lo scoped storage non permette di riscrivere file di altre app ([ADR-001](../adr/ADR-001-accesso-cartelle-storage-condiviso.md)) |
-| Distribuzione | APK release firmato con R8, su GitHub Releases; firma da file di proprietà fuori dal repository | Nessuno store in v0.1.0; aggiornamenti con la stessa chiave |
+| Distribuzione | APK release firmato con R8, su GitHub Releases; firma da file di proprietà fuori dal repository | Nessuno store; aggiornamenti con la stessa chiave |
 
 ## Open decisions
 
