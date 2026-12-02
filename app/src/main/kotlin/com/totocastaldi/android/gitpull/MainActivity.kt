@@ -127,7 +127,9 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                 },
                 onOpenAccessSettings = onOpenAccessSettings,
                 // The operation starts only with all files access (ADR-001).
-                onSync = { repo -> if (requireAccess()) model.sync(repo.id) }
+                onSync = { repo -> if (requireAccess()) model.sync(repo.id) },
+                onSyncAll = { if (requireAccess()) model.syncAll() },
+                onSummaryShown = model::summaryShown
             )
         )
     }

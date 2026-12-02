@@ -29,7 +29,14 @@ class RepoListLayoutTest {
             RepoListScreen(
                 RepoListState(loaded = true, repos = repos),
                 hasAllFilesAccess = true,
-                RepoListActions(onAdd = {}, onEdit = {}, onOpenAccessSettings = {}, onSync = { synced += it.id })
+                RepoListActions(
+                    onAdd = {},
+                    onEdit = {},
+                    onOpenAccessSettings = {},
+                    onSync = { synced += it.id },
+                    onSyncAll = {},
+                    onSummaryShown = {}
+                )
             )
         }
         // The last row as far down as the list scrolls: at its end.

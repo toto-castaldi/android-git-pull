@@ -23,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -159,6 +161,98 @@ class RepoViewModelSyncTest {
         awaitSyncs(model)
 
         assertEquals(SyncResult.Failure(NOW, FailureReason.OTHER), model.state.value.repos.single().lastSync)
+    }
+
+    @Test
+    fun updateAllSyncsEveryRepositoryInOrderAndAFailureDoesNotStopTheOthers() = runTest(dispatcher) {
+        val first = add("https://h/first.git")
+        val second = add("https://h/second.git", token = "tok")
+        val third = add("https://h/third.git")
+        repository.recordSync(third.id, null, SyncResult.Success(1L, false))
+        val outcomes = mapOf(
+            first.id to GitResult.Success(upToDate = false),
+            second.id to GitResult.Failure(GitFailure.AUTHENTICATION)
+        )
+        val calls = mutableListOf<Pair<String, Boolean>>()
+        val model = model(
+            git = RepoSyncer { repo, _ ->
+                synchronized(calls) { calls += repo.id to repo.cloned }
+                when (repo.id) {
+                    third.id -> error("unexpected")
+                    else -> outcomes.getValue(repo.id)
+                }
+            }
+        )
+
+        model.syncAll()
+        awaitUpdateAll(model)
+
+        // Clone of the repositories not yet cloned, pull of the cloned one, one at a time in the order of the list.
+        assertEquals(listOf(first.id to false, second.id to false, third.id to true), calls)
+        val repos = model.state.value.repos.associateBy { it.id }
+        assertEquals(SyncResult.Success(NOW, false), repos.getValue(first.id).lastSync)
+        assertEquals(SyncResult.Failure(NOW, FailureReason.AUTHENTICATION), repos.getValue(second.id).lastSync)
+        assertEquals(SyncResult.Failure(NOW, FailureReason.OTHER), repos.getValue(third.id).lastSync)
+        assertEquals(UpdateAllSummary(succeeded = 1, failed = 2), model.state.value.summary)
+
+        model.summaryShown()
+        assertNull(model.state.value.summary)
+    }
+
+    @Test
+    fun whileUpdateAllRunsTheRowsWaitAndOtherSyncsAreIgnored() = runTest(dispatcher) {
+        val first = add("https://h/first.git")
+        val second = add("https://h/second.git")
+        val model = model()
+
+        model.syncAll()
+        awaitCalls(1)
+        val running = model.state.value
+        assertTrue(running.updatingAll)
+        assertEquals(setOf(first.id), running.syncing)
+        assertEquals(setOf(second.id), running.waiting)
+
+        model.sync(second.id)
+        model.syncAll()
+        syncer.outcome.complete(GitResult.Success(upToDate = true))
+        awaitUpdateAll(model)
+
+        assertEquals(listOf(first.id to null, second.id to null), syncer.calls)
+        assertEquals(UpdateAllSummary(succeeded = 2, failed = 0), model.state.value.summary)
+        assertTrue(model.state.value.waiting.isEmpty())
+    }
+
+    @Test
+    fun updateAllDoesNotStartWhileASyncRuns() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git")
+        val model = model()
+
+        model.sync(repo.id)
+        model.syncAll()
+        assertFalse(model.state.value.updatingAll)
+
+        syncer.outcome.complete(GitResult.Success(upToDate = false))
+        awaitSyncs(model)
+        assertEquals(1, syncer.calls.size)
+        assertNull(model.state.value.summary)
+    }
+
+    private fun TestScope.awaitCalls(count: Int) {
+        repeat(MAX_WAITS) {
+            advanceUntilIdle()
+            if (synchronized(syncer.calls) { syncer.calls.size } >= count) return
+            Thread.sleep(WAIT_MS)
+        }
+        error("operation not started")
+    }
+
+    private fun TestScope.awaitUpdateAll(model: RepoViewModel) {
+        repeat(MAX_WAITS) {
+            advanceUntilIdle()
+            if (!model.state.value.updatingAll) return
+            Thread.sleep(WAIT_MS)
+        }
+        error("update all still running")
     }
 
     /** The operation runs on a real thread: wait until no repository is syncing. */
