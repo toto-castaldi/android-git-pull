@@ -26,6 +26,7 @@
   "manual_checks": [
     "Installare sul Pixel l'APK release firmato di questo branch (assembleRelease, adb install -r) e verificare che l'icona compaia nel launcher e in Impostazioni > App > Git Pull, che non sia tagliata, e che con Sfondo e stile > Icone a tema attive compaia la versione monocromatica"
   ],
+  "manual_check_result": "Verificato dall'utente sul Pixel 11 Pro con l'APK debug del branch (stesse risorse della release, che su questa macchina non si firma): icona nel launcher e in Impostazioni > App > Git Pull, non tagliata, e versione monocromatica con le icone a tema attive.",
   "changelog": "Added: icona dell'app ispirata al logo di git con frecce di sincronizzazione, anche nella versione per le icone a tema",
   "closed_at": "2026-12-02"
 }
