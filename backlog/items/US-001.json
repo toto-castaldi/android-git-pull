@@ -18,7 +18,8 @@
   ],
   "design_references": [
     "design/data-model",
-    "design/security"
+    "design/security",
+    "ADR-001"
   ],
   "description": "Come utente voglio registrare un repository remoto con cartella, token e strategia di pull, per poterlo poi sincronizzare.",
   "acceptance_criteria": [
@@ -26,6 +27,7 @@
     "Un URL non HTTPS e una cartella già usata da un altro repository sono rifiutati con un messaggio che spiega il motivo (test unitari della validazione).",
     "Elenco e configurazione restano dopo la chiusura e il riavvio dell'app.",
     "Il token è salvato cifrato con una chiave dell'Android Keystore, è escluso dal backup e non è più mostrato dopo il salvataggio (test strumentale sul Pixel di riferimento).",
-    "Il logcat durante l'aggiunta non contiene il token."
+    "Il logcat durante l'aggiunta non contiene il token.",
+    "All'avvio e all'aggiunta di un repository l'app controlla il permesso \"Accesso a tutti i file\" (MANAGE_EXTERNAL_STORAGE, ADR-001); se manca lo spiega all'utente e apre le impostazioni con Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, e non salva il repository finché il permesso non è concesso (verifica sul Pixel di riferimento revocando e concedendo il permesso con appops)."
   ]
 }
