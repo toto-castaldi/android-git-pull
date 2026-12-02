@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "us/US-006-icona-dell-app",
   "dependencies": [],
   "requirements": [
     "REQ-NFR-007"
