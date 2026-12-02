@@ -1,4 +1,5 @@
 import com.totocastaldi.android.gitpull.gradle.LegalAssets
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -19,6 +20,50 @@ androidComponents {
     }
 }
 
+// Release signing (REQ-NFR-006, docs/design/configuration.md): the Gradle property gitpull.signing names a
+// properties file outside the repository with storeFile, storePassword, keyAlias and keyPassword. Without it,
+// or with an incomplete file, only the release build fails, with the reason; the other builds are unchanged.
+val signingKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val signingPath = providers.gradleProperty("gitpull.signing").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
+// A path may start with ~/; a relative path is resolved against base.
+fun resolvePath(path: String, base: File): File {
+    val expanded = if (path.startsWith("~/")) System.getProperty("user.home") + path.substring(1) else path
+    return File(expanded).let { if (it.isAbsolute) it else base.resolve(expanded) }
+}
+val signingFile = signingPath?.let { resolvePath(it, rootDir) }
+val signing: Properties? = signingFile?.takeIf { it.isFile }?.let { file ->
+    Properties().apply { file.inputStream().use(::load) }
+}
+val signingError: String? = when {
+    signingFile == null ->
+        "Release signing is not configured: set the Gradle property gitpull.signing (for example in " +
+            "~/.gradle/gradle.properties) to the path of a properties file with ${signingKeys.joinToString()}. " +
+            "See README.md, \"Build release\"."
+
+    signing == null -> "Release signing file not found: $signingFile (Gradle property gitpull.signing)."
+
+    else -> signingKeys.filter { signing.getProperty(it).isNullOrBlank() }.takeIf { it.isNotEmpty() }?.let {
+        "Release signing file $signingFile lacks: ${it.joinToString()}."
+    } ?: resolvePath(signing.getProperty("storeFile"), signingFile.parentFile).takeUnless { it.isFile }?.let {
+        "Keystore not found: $it (storeFile in $signingFile)."
+    }
+}
+
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    description = "Fails the release build when its signing is not configured (REQ-NFR-006)."
+    val error = signingError
+    doLast { if (error != null) throw GradleException(error) }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseSigning) }
+
+// versionName is the backlog version in the version catalog; versionCode is derived from it as
+// major * 10000 + minor * 100 + patch, so every release installs as an update of the previous one.
+val appVersion = libs.versions.app.version.get()
+val appVersionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) ->
+    major * 10_000 + minor * 100 + patch
+}
+
 android {
     namespace = "com.totocastaldi.android.gitpull"
     compileSdk {
@@ -31,9 +76,30 @@ android {
         applicationId = "com.totocastaldi.android.gitpull"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (signingError == null && signing != null) {
+            create("release") {
+                storeFile = resolvePath(signing.getProperty("storeFile"), signingFile!!.parentFile)
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // R8 with the consumer rules of :git for JGit (SPIKE-002); the app itself needs no rules.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures {
