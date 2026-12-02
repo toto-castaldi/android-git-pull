@@ -149,6 +149,8 @@ class RepoRepositoryTest {
         val rebranched = repository.update(repo.id, RepoEdit("Other", "", "", PullStrategy.OVERWRITE))
         assertNull(rebranched.branch)
         assertEquals(SyncResult.Never, rebranched.lastSync)
+        // The folder still holds the clone: the next Sync pulls and reports another branch, it never switches.
+        assertEquals(repo.cloned, rebranched.cloned)
     }
 
     @Test
@@ -250,6 +252,19 @@ class RepoRepositoryTest {
 
         assertEquals(result, repository.recordSync(repo.id, "main", result)?.lastSync)
         assertEquals(result, reloaded().lastSync)
+        assertFalse(reloaded().cloned)
+    }
+
+    @Test
+    fun aSuccessfulSyncMarksTheRepositoryClonedAndAFailureKeepsIt() {
+        val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
+
+        assertTrue(repository.recordSync(repo.id, "main", SyncResult.Success(9L, false))!!.cloned)
+        val failed = repository.recordSync(repo.id, "main", SyncResult.Failure(10L, FailureReason.DIVERGED))!!
+
+        assertTrue(failed.cloned)
+        assertEquals(SyncResult.Failure(10L, FailureReason.DIVERGED), reloaded().lastSync)
+        assertTrue(reloaded().cloned)
     }
 
     @Test

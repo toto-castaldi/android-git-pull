@@ -2,14 +2,22 @@ package com.totocastaldi.android.gitpull.git
 
 import java.io.File
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.api.TransportCommand
 import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
+
+/** The git operations of the app, behind an interface so that the app can be tested without JGit. */
+interface GitOperations {
+    fun clone(request: CloneRequest): GitResult
+
+    fun pull(request: PullRequest): GitResult
+}
 
 /**
  * Git operations on working copies in the shared storage. Each call blocks until it ends: the app runs it off
  * the main thread. Results are typed ([GitResult]); no exception of JGit is thrown.
  */
-class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) {
+class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) : GitOperations {
     init {
         GitEnvironment.isolate()
     }
@@ -20,7 +28,7 @@ class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) {
      * and folders it created are removed, so no partial repository is left (docs/design/invariants.md).
      */
     @Suppress("TooGenericExceptionCaught") // Every failure of JGit becomes a typed result.
-    fun clone(request: CloneRequest): GitResult {
+    override fun clone(request: CloneRequest): GitResult {
         val folder = File(request.folder)
         val created = prepareFolder(folder) ?: return GitResult.Failure(GitFailure.STORAGE)
         var result: GitResult = GitResult.Failure(GitFailure.OTHER)
@@ -44,9 +52,7 @@ class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) {
         request.branch?.let {
             command.setBranch(it).setBranchesToClone(listOf(Constants.R_HEADS + it))
         }
-        request.token?.takeIf { it.isNotEmpty() }?.let {
-            command.setCredentialsProvider(UsernamePasswordCredentialsProvider(TOKEN_USER, it))
-        }
+        command.authenticate(request.token)
         val branchFound = command.call().use { git ->
             request.branch == null || git.repository.exactRef(Constants.R_HEADS + request.branch) != null
         }
@@ -56,6 +62,12 @@ class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) {
             GitResult.Failure(GitFailure.REMOTE_OR_BRANCH_NOT_FOUND)
         }
     }
+
+    /**
+     * Updates the working copy of a cloned repository from the remote branch it follows, with the mode of
+     * [request]: see [GitPull].
+     */
+    override fun pull(request: PullRequest): GitResult = GitPull(timeoutSeconds).run(request)
 
     /**
      * Makes sure [folder] exists and is empty. Returns the topmost folder created for it (null if it existed),
@@ -85,8 +97,16 @@ class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) {
     companion object {
         /** Network timeout of clone, fetch and pull: without it JGit waits forever on a dropped connection. */
         const val NETWORK_TIMEOUT_SECONDS = 30
-
-        /** User name sent with a token: GitHub and other hosts accept any non-empty name. */
-        private const val TOKEN_USER = "x-access-token"
     }
+}
+
+/** User name sent with a token: GitHub and other hosts accept any non-empty name. */
+private const val TOKEN_USER = "x-access-token"
+
+/** Passes [token], if any, to this command only: JGit neither keeps it nor writes it in `.git/config`. */
+internal fun <C : TransportCommand<C, *>> C.authenticate(token: String?): C {
+    token?.takeIf { it.isNotEmpty() }?.let {
+        setCredentialsProvider(UsernamePasswordCredentialsProvider(TOKEN_USER, it))
+    }
+    return this
 }

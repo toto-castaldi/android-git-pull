@@ -20,6 +20,7 @@
     <string name="reason_remote_or_branch_not_found">remote repository or branch not found</string>
     <string name="reason_local_changes">the local copy has changes</string>
     <string name="reason_diverged">the local history diverges from the remote</string>
+    <string name="reason_wrong_branch">the local copy is on another branch</string>
     <string name="reason_storage">storage error: the folder is not empty or cannot be written</string>
     <string name="reason_other">unexpected error</string>
 

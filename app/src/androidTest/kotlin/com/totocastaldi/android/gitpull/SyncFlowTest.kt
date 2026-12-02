@@ -13,8 +13,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.totocastaldi.android.gitpull.git.GitFailure
 import com.totocastaldi.android.gitpull.git.GitResult
+import com.totocastaldi.android.gitpull.repo.FailureReason
 import com.totocastaldi.android.gitpull.repo.GitRepoSyncer
 import com.totocastaldi.android.gitpull.repo.KeystoreTokenStore
+import com.totocastaldi.android.gitpull.repo.PullStrategy
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoStore
@@ -40,9 +42,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Sync action of US-002 on the device: the list while the clone runs, and a real JGit clone into a folder of
- * the shared storage from a local remote repository in the private storage of the app (the HTTPS remotes are
- * checked end to end with the app).
+ * Sync action of US-002 and US-003 on the device: the list while the operation runs, and a real JGit clone and
+ * pull in a folder of the shared storage from a local remote repository in the private storage of the app (the
+ * HTTPS remotes are checked end to end with the app).
  */
 @RunWith(AndroidJUnit4::class)
 class SyncFlowTest {
@@ -77,12 +79,13 @@ class SyncFlowTest {
         parent.deleteRecursively()
     }
 
-    private fun savedRepo(branch: String? = null): RepoConfig {
+    private fun savedRepo(branch: String? = null, strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY): RepoConfig {
         val repo = RepoConfig(
             id = "r1",
             url = remote.toURI().toString(),
             branch = branch,
             folder = folder.path,
+            strategy = strategy,
             customName = "notes"
         )
         RepoStore(File(dir, "repos.json")).save(listOf(repo))
@@ -99,18 +102,86 @@ class SyncFlowTest {
         compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** Waits until the outcome of the repository, saved at the end of the operation, matches [done]. */
+    private fun waitForOutcome(done: (SyncResult) -> Boolean) = compose.waitUntil(20_000) {
+        done(newRepository().list().single().lastSync)
+    }
+
+    private fun commitInRemote(text: String) = Git.open(remote).use { git ->
+        File(remote, "README.md").writeText(text)
+        git.add().addFilepattern(".").call()
+        git.commit().setMessage(text).setSign(false).call()
+    }
+
+    private fun syncAndWait(previous: SyncResult): SyncResult {
+        compose.onNodeWithTag(TAG_SYNC).performClick()
+        waitForOutcome { it != previous }
+        compose.waitForIdle()
+        return newRepository().list().single().lastSync
+    }
+
     @Test
-    fun syncClonesARepositoryNeverClonedIntoItsFolder() {
+    fun syncClonesARepositoryNeverClonedThenPullsItFastForward() {
         savedRepo()
         start(GitRepoSyncer())
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
-
-        waitForText(context.getString(R.string.sync_success, ""))
+        val cloned = syncAndWait(SyncResult.Never)
+        assertTrue(cloned is SyncResult.Success && !cloned.upToDate)
         assertEquals("# notes\n", File(folder, "README.md").readText())
-        assertTrue(newRepository().list().single().lastSync is SyncResult.Success)
-        // Until the pull (US-003) a cloned repository cannot be synchronized again.
-        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
+        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+
+        val upToDate = syncAndWait(cloned)
+        assertTrue(upToDate is SyncResult.Success && upToDate.upToDate)
+        waitForText(context.getString(R.string.sync_success_up_to_date, ""))
+
+        commitInRemote("# notes v2\n")
+        val pulled = syncAndWait(upToDate)
+        assertTrue(pulled is SyncResult.Success && !pulled.upToDate)
+        assertEquals("# notes v2\n", File(folder, "README.md").readText())
+    }
+
+    @Test
+    fun fastForwardWithLocalChangesFailsAndKeepsTheFiles() {
+        savedRepo()
+        start(GitRepoSyncer())
+        val cloned = syncAndWait(SyncResult.Never)
+        File(folder, "README.md").writeText("mine\n")
+        commitInRemote("# notes v2\n")
+
+        val failed = syncAndWait(cloned)
+
+        assertTrue(failed is SyncResult.Failure && failed.reason == FailureReason.LOCAL_CHANGES)
+        waitForText(context.getString(R.string.reason_local_changes))
+        assertEquals("mine\n", File(folder, "README.md").readText())
+    }
+
+    @Test
+    fun overwriteMakesTheCopyIdenticalToTheRemote() {
+        savedRepo(strategy = PullStrategy.OVERWRITE)
+        start(GitRepoSyncer())
+        val cloned = syncAndWait(SyncResult.Never)
+        File(folder, "README.md").writeText("mine\n")
+        File(folder, "untracked.txt").writeText("mine")
+        commitInRemote("# notes v2\n")
+
+        val pulled = syncAndWait(cloned)
+
+        assertTrue(pulled is SyncResult.Success && !pulled.upToDate)
+        assertEquals("# notes v2\n", File(folder, "README.md").readText())
+        assertFalse(File(folder, "untracked.txt").exists())
+    }
+
+    @Test
+    fun aClonedFolderThatIsNoLongerARepositoryFailsWithStorage() {
+        savedRepo()
+        start(GitRepoSyncer())
+        val cloned = syncAndWait(SyncResult.Never)
+        File(folder, ".git").deleteRecursively()
+
+        val failed = syncAndWait(cloned)
+
+        assertTrue(failed is SyncResult.Failure && failed.reason == FailureReason.STORAGE)
+        assertEquals(listOf("README.md"), folder.list()!!.toList())
     }
 
     @Test

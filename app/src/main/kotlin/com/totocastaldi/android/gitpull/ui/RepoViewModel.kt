@@ -10,7 +10,6 @@ import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
-import com.totocastaldi.android.gitpull.repo.canSync
 import com.totocastaldi.android.gitpull.repo.toSyncResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -84,13 +83,13 @@ class RepoViewModel(
     fun remove(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.remove(id) }
 
     /**
-     * Starts the Sync action of the repository [id] (REQ-SYNC-001): nothing happens if it is already running for
-     * that repository (docs/design/invariants.md) or if the repository cannot be synchronized yet. At the end the
-     * outcome is recorded with its time.
+     * Starts the Sync action of the repository [id], a clone or a pull (REQ-SYNC-001, REQ-SYNC-002): nothing
+     * happens if it is already running for that repository (docs/design/invariants.md). At the end the outcome is
+     * recorded with its time.
      */
     fun sync(id: String) {
         val repo = mutableState.value.repos.firstOrNull { it.id == id } ?: return
-        if (id in mutableState.value.syncing || !repo.canSync()) return
+        if (id in mutableState.value.syncing) return
         mutableState.update { it.copy(syncing = it.syncing + id) }
         viewModelScope.launch {
             val result = runSync(repo)
