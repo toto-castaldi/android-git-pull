@@ -6,7 +6,7 @@
   "module": "MOD-002",
   "type": "User Story",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-002-clonare-un-repository",
   "dependencies": [
     "US-001",
@@ -25,5 +25,8 @@
     "Il clone di un repository privato con token e di uno pubblico senza token riesce sul Pixel di riferimento e i file sono leggibili da un'altra app.",
     "Errori di rete, autenticazione, URL o branch inesistente producono un esito fallito con il motivo, senza lasciare un repository parziale nella cartella (test unitari JVM su repository locali di prova).",
     "Il logcat durante il clone non contiene il token."
-  ]
+  ],
+  "outcome": "Clone dall'azione Sync di ogni riga dell'elenco: :git (JGit 7.8.1, regole R8 di consumo) con GitClient.clone del solo branch configurato, token per comando (x-access-token), timeout 30 s, configurazioni git esterne ignorate, cartella non vuota rifiutata senza toccarla, pulizia di file e cartelle creati se il clone fallisce (anche per un Error), errori tradotti in motivi per tipo e testi JGitText; :app con stato in corso e indicatore, una sola operazione per repository, permesso controllato prima del clone, esito con data e ora salvato se il repository segue ancora lo stesso branch; Sync disattivato dopo un clone riuscito finché non arriva il pull. Licenze di JGit, slf4j-api e commons-codec negli asset (legal/), regole fonetiche di commons-codec escluse dall'APK. Verifiche: gate completo; test JVM nel gate (GitErrorsTest 12, RepoViewModelSyncTest 5, RepoSyncTest 3, RepoRepositoryTest +3); test JVM di integrazione -Pintegration (GitCloneIntegrationTest 9: clone, solo branch, cartella non vuota, branch/remoto/URL inesistenti, connessione rifiutata, 401 di un server HTTP locale, token assente da .git/config, nessun resto nella cartella); connectedDebugAndroidTest 23/23 sul Pixel 11 Pro (SyncFlowTest: clone reale JGit in Documents da un remoto locale, fallimento senza resti, cartella non vuota intatta, Syncing… con lista utilizzabile). Il test sul dispositivo ha trovato e fatto correggere una regex rifiutata da Android. End-to-end sul Pixel con l'app debug, interfaccia guidata via adb e token digitato dall'utente sul telefono: Sync di https://github.com/toto-castaldi/android-git-pull (pubblico, senza token) e https://github.com/toto-castaldi/test-private (privato, con token) in Documents/e2e-us002-*, entrambi 'Synchronized on 2 dic 2026 13:01/13:02', dopo un primo tentativo fallito con 'network error' e cartelle lasciate vuote su una rete Wi-Fi instabile; i file sono leggibili da un altro uid (adb shell, uid 2000), .git/config ha l'URL senza credenziali, logcat -b all (22.106 righe) senza x-access-token, ghp_, github_pat_, gho_ né URL con credenziali.",
+  "changelog": "Added: clone di un repository nella sua cartella vuota con il pulsante Sync dell'elenco, con l'esito e il motivo dell'errore",
+  "closed_at": "2026-12-02"
 }
