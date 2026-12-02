@@ -23,8 +23,11 @@ import com.totocastaldi.android.gitpull.repo.RepoStore
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
+import com.totocastaldi.android.gitpull.ui.TAG_ADD
+import com.totocastaldi.android.gitpull.ui.TAG_REPO
 import com.totocastaldi.android.gitpull.ui.TAG_SAVE
 import com.totocastaldi.android.gitpull.ui.TAG_SYNC
+import com.totocastaldi.android.gitpull.ui.TAG_SYNC_ALL
 import com.totocastaldi.android.gitpull.ui.TAG_SYNC_PROGRESS
 import java.io.File
 import java.util.UUID
@@ -42,9 +45,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Sync action of US-002 and US-003 on the device: the list while the operation runs, and a real JGit clone and
- * pull in a folder of the shared storage from a local remote repository in the private storage of the app (the
- * HTTPS remotes are checked end to end with the app).
+ * Sync action of US-002 and US-003 and "Update all" of US-004 on the device: the list while the operations run,
+ * and real JGit clones and pulls in a folder of the shared storage from a local remote repository in the private
+ * storage of the app (the HTTPS remotes are checked end to end with the app).
  */
 @RunWith(AndroidJUnit4::class)
 class SyncFlowTest {
@@ -232,6 +235,55 @@ class SyncFlowTest {
         waitForText(context.getString(R.string.reason_network))
         compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertDoesNotExist()
         compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+    }
+
+    @Test
+    fun updateAllSyncsEveryRepositoryAndShowsTheSummary() {
+        val missing = RepoConfig(
+            id = "r0",
+            url = remote.toURI().toString(),
+            branch = "missing",
+            folder = File(parent, "missing").path,
+            customName = "broken"
+        )
+        val repo = savedRepo()
+        RepoStore(File(dir, "repos.json")).save(listOf(missing, repo))
+        start(GitRepoSyncer())
+
+        compose.onNodeWithTag(TAG_SYNC_ALL).performClick()
+
+        waitForText(context.getString(R.string.update_all_summary, 1, 1))
+        val outcomes = newRepository().list().associate { it.id to it.lastSync }
+        val failed = outcomes.getValue("r0")
+        assertTrue(failed is SyncResult.Failure && failed.reason == FailureReason.REMOTE_OR_BRANCH_NOT_FOUND)
+        assertTrue(outcomes.getValue("r1") is SyncResult.Success)
+        assertEquals("# notes\n", File(folder, "README.md").readText())
+        assertFalse(File(parent, "missing").exists())
+        waitForText(context.getString(R.string.reason_remote_or_branch_not_found))
+    }
+
+    @Test
+    fun whileUpdateAllRunsTheRowActionsAndTheAddButtonAreDisabled() {
+        savedRepo()
+        val release = CountDownLatch(1)
+        start { _, _ ->
+            release.await(20, TimeUnit.SECONDS)
+            GitResult.Success(upToDate = false)
+        }
+
+        compose.onNodeWithTag(TAG_SYNC_ALL).performClick()
+        compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
+        compose.onNodeWithTag(TAG_SYNC_ALL).assertIsNotEnabled()
+        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
+        compose.onNodeWithTag(TAG_REPO).assertIsNotEnabled()
+        compose.onNodeWithTag(TAG_ADD).assertIsNotEnabled()
+
+        release.countDown()
+        waitForText(context.getString(R.string.update_all_summary, 1, 0))
+        compose.onNodeWithTag(TAG_SYNC_ALL).assertIsEnabled()
+        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+        compose.onNodeWithTag(TAG_REPO).assertIsEnabled()
+        compose.onNodeWithTag(TAG_ADD).assertIsEnabled()
     }
 
     private fun shell(command: String): String = instrumentation.uiAutomation.executeShellCommand(command).let { fd ->

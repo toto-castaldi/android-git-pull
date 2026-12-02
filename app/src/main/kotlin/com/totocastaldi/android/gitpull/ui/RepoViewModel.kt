@@ -21,12 +21,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** State of the repository list; [syncing] holds the ids of the repositories whose operation is running. */
+/**
+ * State of the repository list; [syncing] holds the ids of the repositories whose operation is running. While
+ * "Update all" runs, [updatingAll] is true and [waiting] holds the ids still to be synchronized; [summary] is the
+ * outcome of the last run, until it is shown.
+ */
 data class RepoListState(
     val loaded: Boolean = false,
     val repos: List<RepoConfig> = emptyList(),
-    val syncing: Set<String> = emptySet()
+    val syncing: Set<String> = emptySet(),
+    val updatingAll: Boolean = false,
+    val waiting: Set<String> = emptySet(),
+    val summary: UpdateAllSummary? = null
 )
+
+/** How many repositories "Update all" synchronized and how many failed (REQ-SYNC-003). */
+data class UpdateAllSummary(val succeeded: Int, val failed: Int)
 
 /** Outcome of a save request, as the add form shows it. */
 sealed interface SaveOutcome {
@@ -88,18 +98,47 @@ class RepoViewModel(
      * recorded with its time.
      */
     fun sync(id: String) {
-        val repo = mutableState.value.repos.firstOrNull { it.id == id } ?: return
-        if (id in mutableState.value.syncing) return
+        val current = mutableState.value
+        if (current.updatingAll || id in current.syncing) return
+        val repo = current.repos.firstOrNull { it.id == id } ?: return
         mutableState.update { it.copy(syncing = it.syncing + id) }
+        viewModelScope.launch { syncAndRecord(repo) }
+    }
+
+    /**
+     * Starts "Update all" (REQ-SYNC-003): every repository of the list, one at a time in the order of the list, is
+     * cloned or pulled as by its Sync action; a failure does not stop the others. Nothing happens if an operation is
+     * already running. At the end [RepoListState.summary] counts the successes and the failures.
+     */
+    fun syncAll() {
+        val current = mutableState.value
+        if (current.updatingAll || current.syncing.isNotEmpty() || current.repos.isEmpty()) return
+        val repos = current.repos
+        mutableState.update { it.copy(updatingAll = true, waiting = repos.map { r -> r.id }.toSet(), summary = null) }
         viewModelScope.launch {
-            val result = runSync(repo)
-            val repos = withContext(io) {
-                // Only the outcome is kept: the message of an I/O exception is not shown.
-                runCatching { repository.recordSync(id, repo.branch, result.toSyncResult(now())) }
-                repository.list()
+            var succeeded = 0
+            for (repo in repos) {
+                mutableState.update { it.copy(syncing = it.syncing + repo.id, waiting = it.waiting - repo.id) }
+                if (syncAndRecord(repo) is GitResult.Success) succeeded++
             }
-            mutableState.update { it.copy(repos = repos, syncing = it.syncing - id) }
+            mutableState.update {
+                it.copy(updatingAll = false, summary = UpdateAllSummary(succeeded, repos.size - succeeded))
+            }
         }
+    }
+
+    /** Forgets the summary of "Update all" once it is shown. */
+    fun summaryShown() = mutableState.update { it.copy(summary = null) }
+
+    private suspend fun syncAndRecord(repo: RepoConfig): GitResult {
+        val result = runSync(repo)
+        val repos = withContext(io) {
+            // Only the outcome is kept: the message of an I/O exception is not shown.
+            runCatching { repository.recordSync(repo.id, repo.branch, result.toSyncResult(now())) }
+            repository.list()
+        }
+        mutableState.update { it.copy(repos = repos, syncing = it.syncing - repo.id) }
+        return result
     }
 
     @Suppress("TooGenericExceptionCaught") // A failure of the token store or of the operation is an outcome.

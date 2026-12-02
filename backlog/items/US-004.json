@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-004-aggiorna-tutti",
   "dependencies": [
     "US-003"
   ],
@@ -21,5 +22,12 @@
     "Il comando 'aggiorna tutti' clona i repository non presenti e fa il pull degli altri, ognuno con la propria strategia.",
     "Il fallimento di un repository non interrompe gli altri; ogni esito è registrato nell'elenco (test unitario con operazioni simulate).",
     "Al termine l'app mostra quanti repository sono riusciti e quanti falliti."
-  ]
+  ],
+  "outcome": "Update all nella top app bar (RepoViewModel.syncAll): clone o pull di ogni repository uno alla volta nell'ordine dell'elenco, con la propria strategia; ogni esito registrato appena termina, un fallimento non ferma gli altri; durante l'esecuzione righe con Syncing…/Waiting…, Sync, modifica/rimozione e Add repository disabilitati; non parte con un Sync in corso; al termine snackbar 'N succeeded, M failed'. Test unitari con operazioni simulate (RepoViewModelSyncTest: ordine, clone/pull, fallimenti ed eccezione non interrompono, conteggi, stati e Sync ignorati durante l'esecuzione); connectedDebugAndroidTest 29/29 sul Pixel 11 Pro (nuovi SyncFlowTest updateAll*). End-to-end sul Pixel con remoti HTTPS reali GitHub: clone di un pubblico in cartella nuova, pull overwrite che scarta una modifica locale, fast-forward rifiutato per modifiche locali, branch inesistente senza cartella creata, privato senza token in autenticazione; snackbar '2 succeeded, 3 failed' osservato; logcat senza token. Per installare la build debug l'APK con altra firma è stato disinstallato con l'ok dell'utente. Design (integrations, invariants, test-strategy) e README aggiornati.",
+  "manual_checks": [
+    "Sul Pixel, nell'app debug installata (configurazione di prova: righe pub-ff, pub-new, missing-branch, test-private, pub-ow), toccare la riga 'test-private', inserire il token del repository e salvare, poi toccare 'Update all': atteso 'test-private' con 'Up to date on …' o 'Synchronized on …' e lo snackbar con i conteggi; infine 'adb logcat -d -b all | grep -E \"x-access-token|ghp_|github_pat_\"' non trova nulla."
+  ],
+  "manual_check_result": "Verificato dall'utente sul Pixel 11 Pro con l'APK debug del branch: inserito il token in 'test-private', toccato Update all; 'test-private' riuscito e snackbar con i conteggi riusciti/falliti; logcat senza x-access-token, ghp_ o github_pat_.",
+  "changelog": "Added: comando Update all che clona o aggiorna tutti i repository uno alla volta e riassume riusciti e falliti",
+  "closed_at": "2026-12-02"
 }

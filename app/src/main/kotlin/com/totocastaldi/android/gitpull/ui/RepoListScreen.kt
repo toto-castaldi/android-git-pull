@@ -18,15 +18,24 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.FailureReason
@@ -37,18 +46,37 @@ import java.util.Date
 
 /**
  * List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003), its
- * Sync button starts its operation (REQ-SYNC-001), shown as running until its outcome is recorded.
+ * Sync button starts its operation (REQ-SYNC-001), shown as running until its outcome is recorded. "Update all"
+ * in the top bar synchronizes every repository (REQ-SYNC-003): while it runs the actions of the rows and the add
+ * button are disabled, and at the end a snackbar counts the successes and the failures.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: RepoListActions) {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = actions.onAdd, modifier = Modifier.testTag(TAG_ADD)) {
-                Text(stringResource(R.string.action_add_repo))
-            }
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val summary = state.summary
+    LaunchedEffect(summary) {
+        if (summary != null) {
+            snackbar.showSnackbar(resources.getString(R.string.update_all_summary, summary.succeeded, summary.failed))
+            actions.onSummaryShown()
         }
+    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    TextButton(
+                        onClick = actions.onSyncAll,
+                        enabled = !state.updatingAll && state.syncing.isEmpty() && state.repos.isNotEmpty(),
+                        modifier = Modifier.testTag(TAG_SYNC_ALL)
+                    ) { Text(stringResource(R.string.action_sync_all)) }
+                }
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.testTag(TAG_SNACKBAR)) },
+        floatingActionButton = { AddButton(enabled = !state.updatingAll, onAdd = actions.onAdd) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).testTag(TAG_LIST),
@@ -69,7 +97,11 @@ fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: Re
             items(state.repos, key = { it.id }) { repo ->
                 RepoCard(
                     repo = repo,
-                    syncing = repo.id in state.syncing,
+                    status = RowStatus(
+                        syncing = repo.id in state.syncing,
+                        waiting = repo.id in state.waiting,
+                        enabled = !state.updatingAll
+                    ),
                     onClick = { actions.onEdit(repo) },
                     onSync = { actions.onSync(repo) }
                 )
@@ -83,8 +115,32 @@ class RepoListActions(
     val onAdd: () -> Unit,
     val onEdit: (RepoConfig) -> Unit,
     val onOpenAccessSettings: () -> Unit,
-    val onSync: (RepoConfig) -> Unit
+    val onSync: (RepoConfig) -> Unit,
+    val onSyncAll: () -> Unit,
+    val onSummaryShown: () -> Unit
 )
+
+/** What a row shows: its operation running or waiting for "Update all", and whether its actions are enabled. */
+private data class RowStatus(val syncing: Boolean, val waiting: Boolean, val enabled: Boolean)
+
+/** The add button; a floating button has no disabled state, so it is drawn and announced as disabled here. */
+@Composable
+private fun AddButton(enabled: Boolean, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    ExtendedFloatingActionButton(
+        onClick = { if (enabled) onAdd() },
+        containerColor = if (enabled) colors.primaryContainer else colors.surfaceContainerHighest,
+        contentColor = if (enabled) colors.onPrimaryContainer else colors.onSurface.copy(alpha = DISABLED_ALPHA),
+        elevation = if (enabled) {
+            FloatingActionButtonDefaults.elevation()
+        } else {
+            FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+        },
+        modifier = Modifier.testTag(TAG_ADD).semantics { if (!enabled) disabled() }
+    ) {
+        Text(stringResource(R.string.action_add_repo))
+    }
+}
 
 @Composable
 private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
@@ -101,8 +157,8 @@ private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
 }
 
 @Composable
-private fun RepoCard(repo: RepoConfig, syncing: Boolean, onClick: () -> Unit, onSync: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
+private fun RepoCard(repo: RepoConfig, status: RowStatus, onClick: () -> Unit, onSync: () -> Unit) {
+    Card(onClick = onClick, enabled = status.enabled, modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(repo.name, style = MaterialTheme.typography.titleMedium)
             Text(repo.url, style = MaterialTheme.typography.bodySmall)
@@ -123,25 +179,31 @@ private fun RepoCard(repo: RepoConfig, syncing: Boolean, onClick: () -> Unit, on
                 Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
             }
             Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
-            SyncRow(syncing = syncing, onSync = onSync)
+            SyncRow(status = status, onSync = onSync)
         }
     }
 }
 
 @Composable
-private fun SyncRow(syncing: Boolean, onSync: () -> Unit) {
+private fun SyncRow(status: RowStatus, onSync: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (syncing) {
+        if (status.syncing) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp).testTag(TAG_SYNC_PROGRESS), strokeWidth = 2.dp)
             Text(stringResource(R.string.sync_running), style = MaterialTheme.typography.bodyMedium)
+        } else if (status.waiting) {
+            Text(
+                stringResource(R.string.sync_waiting),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(TAG_SYNC_WAITING)
+            )
         }
         FilledTonalButton(
             onClick = onSync,
-            enabled = !syncing,
+            enabled = status.enabled && !status.syncing,
             modifier = Modifier.testTag(TAG_SYNC)
         ) { Text(stringResource(R.string.action_sync)) }
     }
@@ -183,6 +245,11 @@ const val TAG_REPO = "repo"
 const val TAG_ACCESS_CARD = "accessCard"
 const val TAG_SYNC = "sync"
 const val TAG_SYNC_PROGRESS = "syncProgress"
+const val TAG_SYNC_WAITING = "syncWaiting"
+const val TAG_SYNC_ALL = "syncAll"
+const val TAG_SNACKBAR = "snackbar"
+
+private const val DISABLED_ALPHA = 0.38f
 
 /** Height of the extended floating button (56 dp) plus its margin (16 dp) and the 16 dp of the list. */
 private val LIST_BOTTOM_PADDING = 88.dp

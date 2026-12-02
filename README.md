@@ -6,7 +6,7 @@ L'app legge soltanto dal remoto: niente commit né push. Non usa account, server
 
 ## Stato
 
-In sviluppo verso la v0.1.0: l'app mostra l'elenco dei repository, permette di aggiungerne, modificarne e rimuoverne (URL HTTPS, branch, cartella, token cifrato, strategia di pull) e con il pulsante "Sync" della sua riga clona un repository nella sua cartella, che deve essere vuota, e poi lo aggiorna dal remoto secondo la sua strategia di pull, senza mai cambiare branch. Al primo avvio l'app chiede il permesso "Accesso a tutti i file", necessario per lavorare nelle cartelle dello storage condiviso. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
+In sviluppo verso la v0.1.0: l'app mostra l'elenco dei repository, permette di aggiungerne, modificarne e rimuoverne (URL HTTPS, branch, cartella, token cifrato, strategia di pull) e con il pulsante "Sync" della sua riga clona un repository nella sua cartella, che deve essere vuota, e poi lo aggiorna dal remoto secondo la sua strategia di pull, senza mai cambiare branch; "Update all" nella barra in alto aggiorna tutti i repository uno alla volta e al termine mostra quanti sono riusciti e quanti falliti. Al primo avvio l'app chiede il permesso "Accesso a tutti i file", necessario per lavorare nelle cartelle dello storage condiviso. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
 
 ## Prerequisiti
 

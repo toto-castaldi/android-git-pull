@@ -15,6 +15,11 @@
     <string name="sync_failure">Failed on %1$s: %2$s</string>
     <string name="action_sync">Sync</string>
     <string name="sync_running">Syncing…</string>
+
+    <!-- Update all (REQ-SYNC-003) -->
+    <string name="action_sync_all">Update all</string>
+    <string name="sync_waiting">Waiting…</string>
+    <string name="update_all_summary">Update all finished: %1$d succeeded, %2$d failed</string>
     <string name="reason_network">network error</string>
     <string name="reason_authentication">authentication failed</string>
     <string name="reason_remote_or_branch_not_found">remote repository or branch not found</string>
