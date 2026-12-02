@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-003-apk-release-firmato",
   "dependencies": [
     "TEC-002",
@@ -28,5 +28,8 @@
   ],
   "remarks": [
     "2026-12-02: assembleRelease con la chiave definitiva (PKCS12, CN=Toto Castaldi, versionCode 100, 3.089.605 B) installato sul Pixel 11 Pro; clone dall'app release verificato: pubblico (android-git-pull, d4529d8) e privato con token (test-private, e75c6a9), .git/config senza credenziali, logcat dell'app senza token. Il pull in release si verifica dopo US-003, aggiunta alle dipendenze su decisione dell'utente."
-  ]
+  ],
+  "outcome": "Firma release in app/build.gradle.kts dalla proprietà Gradle gitpull.signing, che indica un file di proprietà fuori dal repository (storeFile, storePassword, keyAlias, keyPassword; percorsi assoluti, con ~/ o relativi alla cartella del file); il task checkReleaseSigning, dipendenza di preReleaseBuild, fa fallire la sola build release con il motivo (proprietà assente, file inesistente, chiavi mancanti, keystore inesistente: i quattro casi provati con assembleRelease), build debug e gate invariati. Release con isMinifyEnabled, isShrinkResources, proguard-android-optimize.txt e le regole di consumo di :git di SPIKE-002. versionName = app-version del version catalog (0.1.0), versionCode derivato major*10000+minor*100+patch (100). .gitignore esclude anche *.p12, *.pfx e signing.properties. README: creazione della chiave, file di proprietà, assembleRelease, gh release create con l'APK allegato; configuration.md aggiornato. Nessuna nuova dipendenza. Verifiche: gate completo; assembleRelease con la chiave definitiva (PKCS12, CN=Toto Castaldi, apksigner verify; 3.089.605 B; aapt2: versionCode 100, versionName 0.1.0) installato sul Pixel 11 Pro al posto della debug. Dall'app release guidata via adb, quattro repository: android-git-pull in Documents/tec003-pub-ff (solo FF) e -pub-ow (sovrascrivi), test-private con token in -priv-ff e -priv-ow; clone di tutti; copie riportate indietro dall'host (adb pull, git reset --hard, adb push: pub e4affdc, priv 180d381); pub-ff con README modificato: 'Failed: the local copy has changes', README (md5) e ref invariati; ripristinato: pull FF e4affdc → 7225b22, poi 'Up to date'; pub-ow e priv-ow con README modificato e file non tracciato: 'Synchronized', copia identica al remoto e file rimosso; priv-ff: FF 180d381 → e75c6a9 con token. Copie riportate sull'host: HEAD del remoto, git status pulito, .git/config senza credenziali. logcat -b all (26.496 righe) senza il token, x-access-token, ghp_, github_pat_, gho_ né URL con credenziali; nessun crash. Il token è digitato da un file temporaneo in /data/local/tmp, cancellato subito, perché adbd registra nel logcat gli argomenti di 'input text' (capitato alla prima prova, buffer cancellato).",
+  "changelog": "Added: APK release firmato e ottimizzato con R8, pubblicato su GitHub Releases",
+  "closed_at": "2026-12-02"
 }

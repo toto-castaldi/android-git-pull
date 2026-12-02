@@ -29,7 +29,7 @@ Quality gate e test:
 
 ## Build release e pubblicazione
 
-L'APK release è firmato sempre con la stessa chiave, così ogni versione si installa come aggiornamento della precedente: se la chiave va persa, la nuova non si installa sopra quella vecchia. Chiave, password e file di proprietà restano fuori dal repository (`.gitignore` esclude `*.jks`, `*.keystore`, `keystore.properties` e `*-signing.properties`).
+L'APK release è firmato sempre con la stessa chiave, così ogni versione si installa come aggiornamento della precedente: se la chiave va persa, la nuova non si installa sopra quella vecchia. Chiave, password e file di proprietà restano fuori dal repository (`.gitignore` esclude `*.jks`, `*.keystore`, `*.p12`, `*.pfx`, `keystore.properties`, `signing.properties` e `*-signing.properties`).
 
 1. Creare la chiave una volta sola, fuori dal repository, e conservarne una copia di sicurezza:
 
