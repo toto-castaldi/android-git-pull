@@ -105,6 +105,139 @@ class RepoRepositoryTest {
         assertTrue(repository.list().isEmpty())
     }
 
+    private fun added(token: String = "old-token", branch: String = "main"): RepoConfig {
+        val repo = (repository.add(NewRepo("https://h/notes.git", branch, "/f/notes", token)) as AddResult.Added).repo
+        val synced = repo.copy(lastSync = SyncResult.Success(5L, true))
+        persistence.saved = listOf(synced)
+        return synced
+    }
+
+    private fun reloaded() = RepoRepository(persistence, tokens).list().single()
+
+    @Test
+    fun editChangesNameBranchStrategyAndTokenButNotUrlAndFolder() {
+        val repo = added()
+
+        val updated = repository.update(
+            repo.id,
+            RepoEdit(" My notes ", " dev ", " new-token ", PullStrategy.OVERWRITE)
+        )
+
+        assertEquals(
+            repo.copy(
+                customName = "My notes",
+                branch = "dev",
+                strategy = PullStrategy.OVERWRITE,
+                lastSync = SyncResult.Never
+            ),
+            updated
+        )
+        assertEquals("My notes", updated.name)
+        assertEquals(updated, reloaded())
+        assertEquals("new-token", tokens.read(repo.id))
+    }
+
+    @Test
+    fun newBranchResetsTheLastSynchronizationOtherChangesKeepIt() {
+        val repo = added()
+        // A fresh repository reads the synchronized state set by added().
+        val repository = RepoRepository(persistence, tokens)
+
+        val renamed = repository.update(repo.id, RepoEdit("Other", "main", "", PullStrategy.OVERWRITE))
+        assertEquals(SyncResult.Success(5L, true), renamed.lastSync)
+
+        val rebranched = repository.update(repo.id, RepoEdit("Other", "", "", PullStrategy.OVERWRITE))
+        assertNull(rebranched.branch)
+        assertEquals(SyncResult.Never, rebranched.lastSync)
+    }
+
+    @Test
+    fun emptyTokenKeepsTheSavedOne() {
+        val repo = added()
+
+        val updated = RepoRepository(persistence, tokens).update(repo.id, RepoEdit("", "main", "  ", repo.strategy))
+
+        assertTrue(updated.hasToken)
+        assertEquals("old-token", tokens.read(repo.id))
+    }
+
+    @Test
+    fun emptyOrDerivedNameMeansTheNameFromTheUrl() {
+        val repo = added()
+        val repository = RepoRepository(persistence, tokens)
+
+        assertNull(repository.update(repo.id, RepoEdit("  ", "main", "", repo.strategy)).customName)
+        assertNull(repository.update(repo.id, RepoEdit("notes", "main", "", repo.strategy)).customName)
+        assertEquals("notes", reloaded().name)
+    }
+
+    @Test
+    fun failedEditPutsTheOldTokenBack() {
+        val repo = added()
+        val repository = RepoRepository(persistence, tokens)
+        persistence.fail = true
+
+        val error = runCatching {
+            repository.update(repo.id, RepoEdit("x", "dev", "new-token", repo.strategy))
+        }.exceptionOrNull()
+
+        assertTrue(error is IOException)
+        assertEquals("old-token", tokens.read(repo.id))
+        assertEquals(repo, repository.list().single())
+    }
+
+    @Test
+    fun failedEditDoesNotLeaveANewToken() {
+        val repo = added(token = "")
+        val repository = RepoRepository(persistence, tokens)
+        persistence.fail = true
+
+        runCatching { repository.update(repo.id, RepoEdit("", "main", "new-token", repo.strategy)) }
+
+        assertTrue(tokens.tokens.isEmpty())
+        assertFalse(repository.list().single().hasToken)
+    }
+
+    @Test
+    fun removeTokenDeletesItAndKeepsTheRest() {
+        val repo = added()
+        val repository = RepoRepository(persistence, tokens)
+
+        assertEquals(repo.copy(hasToken = false), repository.removeToken(repo.id))
+        assertEquals(repo.copy(hasToken = false), reloaded())
+        assertTrue(tokens.tokens.isEmpty())
+    }
+
+    @Test
+    fun removeDeletesTheRepositoryAndItsToken() {
+        val repo = added()
+        repository.add(NewRepo("https://h/other.git", "", "/f/other", "other-token"))
+        val repository = RepoRepository(persistence, tokens)
+
+        repository.remove(repo.id)
+
+        assertEquals(listOf("other"), repository.list().map { it.name })
+        assertEquals(listOf("other"), persistence.saved.map { it.name })
+        assertNull(tokens.read(repo.id))
+        assertEquals("other-token", tokens.read("id1"))
+    }
+
+    @Test
+    fun failedRemoveKeepsTheRepositoryAndItsToken() {
+        val repo = added()
+        val repository = RepoRepository(persistence, tokens)
+        persistence.fail = true
+
+        assertTrue(runCatching { repository.remove(repo.id) }.exceptionOrNull() is IOException)
+        assertEquals(listOf(repo), repository.list())
+        assertEquals("old-token", tokens.read(repo.id))
+    }
+
+    @Test
+    fun editDoesNotPrintTheToken() {
+        assertFalse(RepoEdit("n", "", "secret-token", PullStrategy.OVERWRITE).toString().contains("secret-token"))
+    }
+
     @Test
     fun newRepoDoesNotPrintTheToken() {
         assertFalse(NewRepo("https://h/x.git", "", "/f", "secret-token").toString().contains("secret-token"))

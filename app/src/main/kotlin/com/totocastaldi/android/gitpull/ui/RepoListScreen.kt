@@ -31,13 +31,14 @@ import com.totocastaldi.android.gitpull.repo.SyncResult
 import java.text.DateFormat
 import java.util.Date
 
-/** List of the configured repositories (REQ-REPO-001). */
+/** List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoListScreen(
     state: RepoListState,
     hasAllFilesAccess: Boolean,
     onAdd: () -> Unit,
+    onEdit: (RepoConfig) -> Unit,
     onOpenAccessSettings: () -> Unit
 ) {
     Scaffold(
@@ -63,7 +64,7 @@ fun RepoListScreen(
                     }
                 }
             }
-            items(state.repos, key = { it.id }) { RepoCard(it) }
+            items(state.repos, key = { it.id }) { repo -> RepoCard(repo, onClick = { onEdit(repo) }) }
         }
     }
 }
@@ -83,8 +84,8 @@ private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
 }
 
 @Composable
-private fun RepoCard(repo: RepoConfig) {
-    Card(modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
+private fun RepoCard(repo: RepoConfig, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(repo.name, style = MaterialTheme.typography.titleMedium)
             Text(repo.url, style = MaterialTheme.typography.bodySmall)

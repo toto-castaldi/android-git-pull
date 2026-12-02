@@ -14,7 +14,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,16 +41,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.PullStrategy
+import com.totocastaldi.android.gitpull.repo.RepoNames
 import com.totocastaldi.android.gitpull.repo.ValidationError
 
-/** Form to add a repository (REQ-REPO-002). */
+/**
+ * Form to add a repository (REQ-REPO-002) or to edit one (REQ-REPO-003): when editing, URL and folder are
+ * read only and the token and the repository can be removed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddRepoScreen(form: AddRepoForm, token: TextFieldState, actions: AddRepoActions) {
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.add_title)) },
+                title = { Text(stringResource(if (form.editing) R.string.edit_title else R.string.add_title)) },
                 navigationIcon = { TextButton(onClick = actions.onBack) { Text(stringResource(R.string.action_back)) } }
             )
         }
@@ -75,16 +86,61 @@ fun AddRepoScreen(form: AddRepoForm, token: TextFieldState, actions: AddRepoActi
             Button(onClick = actions.onSave, enabled = !form.saving, modifier = Modifier.testTag(TAG_SAVE)) {
                 Text(stringResource(R.string.action_save))
             }
+            if (form.editing) {
+                OutlinedButton(
+                    onClick = { confirmRemove = true },
+                    enabled = !form.saving,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.testTag(TAG_REMOVE)
+                ) { Text(stringResource(R.string.action_remove)) }
+            }
         }
+    }
+    if (confirmRemove) {
+        RemoveDialog(
+            name = form.name.ifBlank { RepoNames.fromUrl(form.url) },
+            onConfirm = {
+                confirmRemove = false
+                actions.onRemove()
+            },
+            onDismiss = { confirmRemove = false }
+        )
     }
 }
 
 @Composable
+private fun RemoveDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.remove_title, name)) },
+        text = { Text(stringResource(R.string.remove_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag(TAG_CONFIRM_REMOVE)) {
+                Text(stringResource(R.string.action_remove))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+    )
+}
+
+@Composable
 private fun TextFields(form: AddRepoForm, token: TextFieldState, actions: AddRepoActions) {
+    if (form.editing) {
+        OutlinedTextField(
+            value = form.name,
+            onValueChange = { actions.onChange(form.copy(name = it, error = null)) },
+            label = { Text(stringResource(R.string.field_name)) },
+            supportingText = { Text(stringResource(R.string.field_name_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag(TAG_NAME)
+        )
+    }
+    // URL and folder do not change after adding (REQ-REPO-003).
     OutlinedTextField(
         value = form.url,
         onValueChange = { actions.onChange(form.copy(url = it, error = null)) },
         label = { Text(stringResource(R.string.field_url)) },
+        readOnly = form.editing,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth().testTag(TAG_URL)
@@ -104,18 +160,29 @@ private fun TextFields(form: AddRepoForm, token: TextFieldState, actions: AddRep
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.testTag(TAG_FOLDER)
     )
-    OutlinedButton(onClick = actions.onChooseFolder, modifier = Modifier.testTag(TAG_CHOOSE_FOLDER)) {
-        Text(stringResource(R.string.action_choose_folder))
+    if (!form.editing) {
+        OutlinedButton(onClick = actions.onChooseFolder, modifier = Modifier.testTag(TAG_CHOOSE_FOLDER)) {
+            Text(stringResource(R.string.action_choose_folder))
+        }
     }
     // Password keyboard: no autocorrection, suggestions or learning of what is typed (security.md); the
     // secure field also hides the text and blocks copying it.
     OutlinedSecureTextField(
         state = token,
         label = { Text(stringResource(R.string.field_token)) },
-        supportingText = { Text(stringResource(R.string.field_token_hint)) },
+        supportingText = {
+            Text(stringResource(if (form.hasToken) R.string.field_token_keep_hint else R.string.field_token_hint))
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth().testTag(TAG_TOKEN)
     )
+    if (form.editing && form.hasToken) {
+        OutlinedButton(
+            onClick = actions.onRemoveToken,
+            enabled = !form.saving,
+            modifier = Modifier.testTag(TAG_REMOVE_TOKEN)
+        ) { Text(stringResource(R.string.action_remove_token)) }
+    }
 }
 
 @Composable
@@ -166,3 +233,7 @@ const val TAG_CHOOSE_FOLDER = "chooseFolder"
 const val TAG_TOKEN = "token"
 const val TAG_SAVE = "save"
 const val TAG_ERROR = "error"
+const val TAG_NAME = "name"
+const val TAG_REMOVE_TOKEN = "removeToken"
+const val TAG_REMOVE = "remove"
+const val TAG_CONFIRM_REMOVE = "confirmRemove"

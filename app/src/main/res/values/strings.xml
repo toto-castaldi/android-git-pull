@@ -40,6 +40,19 @@
     <string name="action_save">Save</string>
     <string name="error_save_failed">The repository could not be saved.</string>
 
+    <!-- Edit and remove (REQ-REPO-003) -->
+    <string name="edit_title">Edit repository</string>
+    <string name="field_name">Name</string>
+    <string name="field_name_hint">Empty: the name taken from the URL</string>
+    <string name="field_token_keep_hint">Empty: the saved token is kept. A new value replaces it.</string>
+    <string name="action_remove_token">Remove token</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">The repository leaves the list and its token is deleted. The files in its folder are kept as they are.</string>
+    <string name="error_remove_failed">The repository could not be removed.</string>
+    <string name="error_remove_token_failed">The token could not be removed.</string>
+
     <!-- Validation (REQ-REPO-002) -->
     <string name="error_url_empty">Enter the URL of the remote repository.</string>
     <string name="error_url_not_https">Only HTTPS URLs are supported (https://…).</string>

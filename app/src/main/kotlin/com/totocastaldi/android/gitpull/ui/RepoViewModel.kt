@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.totocastaldi.android.gitpull.repo.AddResult
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
+import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,7 @@ sealed interface SaveOutcome {
     data object Failed : SaveOutcome
 }
 
-/** Repository list and add flow; the repository is used from a single background thread. */
+/** Repository list, add, edit and remove flows; the repository is used from a single background thread. */
 class RepoViewModel(
     private val repository: RepoRepository,
     private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -54,6 +55,25 @@ class RepoViewModel(
                 mutableState.update { it.copy(repos = repos) }
             }
             onOutcome(outcome)
+        }
+    }
+
+    /** Applies [edit] to the repository [id]; [onDone] receives false if the change could not be saved. */
+    fun update(id: String, edit: RepoEdit, onDone: (Boolean) -> Unit) = change(onDone) { repository.update(id, edit) }
+
+    /** Deletes the token of the repository [id]. */
+    fun removeToken(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.removeToken(id) }
+
+    /** Removes the repository [id] from the list, leaving the files of its folder as they are. */
+    fun remove(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.remove(id) }
+
+    private fun change(onDone: (Boolean) -> Unit, action: () -> Unit) {
+        viewModelScope.launch {
+            // Only the outcome is kept: the message of an I/O or crypto exception is not shown.
+            val succeeded = withContext(io) { runCatching(action).isSuccess }
+            val repos = withContext(io) { repository.list() }
+            mutableState.update { it.copy(repos = repos) }
+            onDone(succeeded)
         }
     }
 }
