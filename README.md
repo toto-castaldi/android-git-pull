@@ -27,7 +27,50 @@ Quality gate e test:
 ./gradlew connectedDebugAndroidTest   # test strumentali sul dispositivo collegato e sbloccato
 ```
 
-TEC-003 documenta la build release firmata e la pubblicazione su GitHub Releases.
+## Build release e pubblicazione
+
+L'APK release è firmato sempre con la stessa chiave, così ogni versione si installa come aggiornamento della precedente: se la chiave va persa, la nuova non si installa sopra quella vecchia. Chiave, password e file di proprietà restano fuori dal repository (`.gitignore` esclude `*.jks`, `*.keystore`, `keystore.properties` e `*-signing.properties`).
+
+1. Creare la chiave una volta sola, fuori dal repository, e conservarne una copia di sicurezza:
+
+   ```bash
+   mkdir -p ~/.android-signing
+   keytool -genkeypair -v -keystore ~/.android-signing/android-git-pull.jks \
+     -alias android-git-pull -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Scrivere il file di proprietà, per esempio `~/.android-signing/android-git-pull-signing.properties` (`storeFile` assoluto, con `~/` o relativo alla cartella del file), leggibile solo dall'utente (`chmod 600`):
+
+   ```properties
+   storeFile=android-git-pull.jks
+   storePassword=...
+   keyAlias=android-git-pull
+   keyPassword=...
+   ```
+
+3. Indicarlo a Gradle in `~/.gradle/gradle.properties`:
+
+   ```properties
+   gitpull.signing=~/.android-signing/android-git-pull-signing.properties
+   ```
+
+   Senza questa proprietà, o con un file incompleto, la build release fallisce indicando il motivo; le build debug non cambiano.
+
+4. Controllare che `app-version` in `gradle/libs.versions.toml` sia la versione da pubblicare (`versionCode` ne deriva), poi compilare l'APK release, ottimizzato con R8:
+
+   ```bash
+   ./gradlew assembleRelease
+   apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk   # facoltativo, dal build-tools dell'SDK
+   ```
+
+5. Dopo il merge della release in `main` e il tag `vX.Y.Z`, compilare da quel tag e pubblicare su GitHub Releases, allegando l'APK con un nome che la contiene:
+
+   ```bash
+   cp app/build/outputs/apk/release/app-release.apk /tmp/android-git-pull-0.1.0.apk
+   gh release create v0.1.0 /tmp/android-git-pull-0.1.0.apk --title "v0.1.0" --notes-file <note della versione>
+   ```
+
+   Le note sono la sezione della versione in `CHANGELOG.md`.
 
 ## Documentazione
 
