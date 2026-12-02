@@ -45,9 +45,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Sync action of US-002 and US-003 and "Update all" of US-004 on the device: the list while the operation runs, and a real JGit clone and
- * pull in a folder of the shared storage from a local remote repository in the private storage of the app (the
- * HTTPS remotes are checked end to end with the app).
+ * Sync action of US-002 and US-003 and "Update all" of US-004 on the device: the list while the operations run,
+ * and real JGit clones and pulls in a folder of the shared storage from a local remote repository in the private
+ * storage of the app (the HTTPS remotes are checked end to end with the app).
  */
 @RunWith(AndroidJUnit4::class)
 class SyncFlowTest {
