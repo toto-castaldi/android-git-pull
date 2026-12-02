@@ -51,8 +51,9 @@ fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: Re
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).testTag(TAG_LIST),
+            // Room below the last row for the floating button, so that it never covers a Sync button.
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = LIST_BOTTOM_PADDING),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!hasAllFilesAccess) {
@@ -177,7 +178,11 @@ private fun reasonLabel(reason: FailureReason): Int = when (reason) {
 }
 
 const val TAG_ADD = "add"
+const val TAG_LIST = "repoList"
 const val TAG_REPO = "repo"
 const val TAG_ACCESS_CARD = "accessCard"
 const val TAG_SYNC = "sync"
 const val TAG_SYNC_PROGRESS = "syncProgress"
+
+/** Height of the extended floating button (56 dp) plus its margin (16 dp) and the 16 dp of the list. */
+private val LIST_BOTTOM_PADDING = 88.dp
