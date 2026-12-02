@@ -1,0 +1,143 @@
+package com.totocastaldi.android.gitpull.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.totocastaldi.android.gitpull.R
+import com.totocastaldi.android.gitpull.repo.FailureReason
+import com.totocastaldi.android.gitpull.repo.RepoConfig
+import com.totocastaldi.android.gitpull.repo.SyncResult
+import java.text.DateFormat
+import java.util.Date
+
+/** List of the configured repositories (REQ-REPO-001). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RepoListScreen(
+    state: RepoListState,
+    hasAllFilesAccess: Boolean,
+    onAdd: () -> Unit,
+    onOpenAccessSettings: () -> Unit
+) {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = onAdd, modifier = Modifier.testTag(TAG_ADD)) {
+                Text(stringResource(R.string.action_add_repo))
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (!hasAllFilesAccess) {
+                item { AllFilesAccessCard(onOpenAccessSettings) }
+            }
+            if (state.loaded && state.repos.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            items(state.repos, key = { it.id }) { RepoCard(it) }
+        }
+    }
+}
+
+@Composable
+private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth().testTag(TAG_ACCESS_CARD)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.permission_text), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onOpenAccessSettings) { Text(stringResource(R.string.permission_open_settings)) }
+        }
+    }
+}
+
+@Composable
+private fun RepoCard(repo: RepoConfig) {
+    Card(modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(repo.name, style = MaterialTheme.typography.titleMedium)
+            Text(repo.url, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.repo_folder, repo.folder), style = MaterialTheme.typography.bodySmall)
+            val branch = repo.branch
+            Text(
+                if (branch ==
+                    null
+                ) {
+                    stringResource(R.string.repo_branch_default)
+                } else {
+                    stringResource(R.string.repo_branch, branch)
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(stringResource(strategyLabel(repo.strategy)), style = MaterialTheme.typography.bodySmall)
+            if (repo.hasToken) {
+                Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun syncText(result: SyncResult): String = when (result) {
+    SyncResult.Never -> stringResource(R.string.sync_never)
+
+    is SyncResult.Success -> stringResource(
+        if (result.upToDate) R.string.sync_success_up_to_date else R.string.sync_success,
+        formatTime(result.time)
+    )
+
+    is SyncResult.Failure -> stringResource(
+        R.string.sync_failure,
+        formatTime(result.time),
+        stringResource(reasonLabel(result.reason))
+    )
+}
+
+private fun formatTime(time: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
+
+private fun reasonLabel(reason: FailureReason): Int = when (reason) {
+    FailureReason.NETWORK -> R.string.reason_network
+    FailureReason.AUTHENTICATION -> R.string.reason_authentication
+    FailureReason.REMOTE_OR_BRANCH_NOT_FOUND -> R.string.reason_remote_or_branch_not_found
+    FailureReason.LOCAL_CHANGES -> R.string.reason_local_changes
+    FailureReason.DIVERGED -> R.string.reason_diverged
+    FailureReason.STORAGE -> R.string.reason_storage
+    FailureReason.OTHER -> R.string.reason_other
+}
+
+const val TAG_ADD = "add"
+const val TAG_REPO = "repo"
+const val TAG_ACCESS_CARD = "accessCard"

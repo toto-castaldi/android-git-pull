@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-001-aggiungere-repository-elenco",
   "dependencies": [
     "SPIKE-001"
   ],
@@ -17,7 +18,8 @@
   ],
   "design_references": [
     "design/data-model",
-    "design/security"
+    "design/security",
+    "ADR-001"
   ],
   "description": "Come utente voglio registrare un repository remoto con cartella, token e strategia di pull, per poterlo poi sincronizzare.",
   "acceptance_criteria": [
@@ -25,6 +27,10 @@
     "Un URL non HTTPS e una cartella già usata da un altro repository sono rifiutati con un messaggio che spiega il motivo (test unitari della validazione).",
     "Elenco e configurazione restano dopo la chiusura e il riavvio dell'app.",
     "Il token è salvato cifrato con una chiave dell'Android Keystore, è escluso dal backup e non è più mostrato dopo il salvataggio (test strumentale sul Pixel di riferimento).",
-    "Il logcat durante l'aggiunta non contiene il token."
-  ]
+    "Il logcat durante l'aggiunta non contiene il token.",
+    "All'avvio e all'aggiunta di un repository l'app controlla il permesso \"Accesso a tutti i file\" (MANAGE_EXTERNAL_STORAGE, ADR-001); se manca lo spiega all'utente e apre le impostazioni con Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, e non salva il repository finché il permesso non è concesso (verifica sul Pixel di riferimento revocando e concedendo il permesso con appops)."
+  ],
+  "outcome": "Elenco dei repository e modulo di aggiunta in Compose: validazione pura (URL solo https con host e senza credenziali; cartella uguale, contenuta o contenente rifiutata) con test JVM (RepoValidationTest, RepoNamesTest, FolderPathsTest, RepoConfigCodecTest, RepoRepositoryTest: 21 test); configurazione in filesDir/repos.json con kotlinx.serialization e scrittura atomica; token cifrati AES-GCM con chiave non esportabile dell'Android Keystore in filesDir/tokens, separati dalla configurazione, esclusi dal backup, mai mostrati dopo il salvataggio; nome derivato dall'URL; cartella dal selettore di sistema convertita nel percorso del volume primario (rifiutati altri volumi, Android/data e Android/obb); controllo di MANAGE_EXTERNAL_STORAGE all'avvio, al ritorno in primo piano, all'apertura del modulo e al salvataggio, con dialogo verso ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION. Sul Pixel 11 Pro: connectedDebugAndroidTest 15/15 (KeystoreTokenStoreTest, RepoStoreTest, BackupExclusionTest, AddRepoFlowTest con logcat senza token, MainActivityTest). Verifica a mano con adb e uiautomator: senza permesso dialogo all'avvio e all'aggiunta, Open settings apre la pagina Accesso a tutti i file dell'app, Save bloccato senza scrivere repos.json; con appops allow, selettore reale su Documents/gitpull-us001, salvataggio con token, elenco con Never synchronized e Access token saved, token assente da repos.json, dal file cifrato e dal logcat dell'app (l'unica occorrenza era il log di adbd del comando input text della verifica), elenco intatto dopo force-stop e riavvio. Nota: un gestore di password (Bitwarden) propone di salvare il token come password al salvataggio, tramite l'autofill di sistema.",
+  "changelog": "Added: elenco dei repository e aggiunta di un repository con URL HTTPS, branch, cartella, token cifrato e strategia di pull",
+  "closed_at": "2026-12-02"
 }

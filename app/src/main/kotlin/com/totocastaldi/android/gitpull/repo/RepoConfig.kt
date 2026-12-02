@@ -1,0 +1,70 @@
+package com.totocastaldi.android.gitpull.repo
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** How a pull updates the local copy (docs/design/invariants.md). */
+@Serializable
+enum class PullStrategy {
+    @SerialName("FAST_FORWARD_ONLY")
+    FAST_FORWARD_ONLY,
+
+    @SerialName("OVERWRITE")
+    OVERWRITE
+}
+
+/** Kind of failure of a synchronization, rendered by the app with its own string resources. */
+@Serializable
+enum class FailureReason {
+    NETWORK,
+    AUTHENTICATION,
+    REMOTE_OR_BRANCH_NOT_FOUND,
+    LOCAL_CHANGES,
+    DIVERGED,
+    STORAGE,
+    OTHER
+}
+
+/** Outcome of the last synchronization of a repository; times are epoch milliseconds. */
+@Serializable
+sealed interface SyncResult {
+    @Serializable
+    @SerialName("never")
+    data object Never : SyncResult
+
+    @Serializable
+    @SerialName("success")
+    data class Success(val time: Long, val upToDate: Boolean) : SyncResult
+
+    @Serializable
+    @SerialName("failure")
+    data class Failure(val time: Long, val reason: FailureReason) : SyncResult
+}
+
+/**
+ * One configured repository (docs/design/data-model.md). [folder] is the absolute path in the shared storage
+ * (ADR-001); the token is never part of the configuration, only whether one is saved ([hasToken]).
+ */
+@Serializable
+data class RepoConfig(
+    val id: String,
+    val url: String,
+    val branch: String? = null,
+    val folder: String,
+    val hasToken: Boolean = false,
+    val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY,
+    val lastSync: SyncResult = SyncResult.Never
+) {
+    /** Name shown in the list, derived from the URL. */
+    val name: String get() = RepoNames.fromUrl(url)
+}
+
+/** Derivation of the displayed name of a repository. */
+object RepoNames {
+    /** Last path segment of [url] without a trailing `.git`; the whole URL if there is no path. */
+    fun fromUrl(url: String): String {
+        val segments = url.substringAfter("://").substringBefore('?').substringBefore('#').trimEnd('/').split('/')
+        if (segments.size < 2) return url
+        return segments.last().removeSuffix(".git").ifEmpty { url }
+    }
+}
