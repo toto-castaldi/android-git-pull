@@ -30,6 +30,7 @@ import com.totocastaldi.android.gitpull.repo.PullStrategy
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoStore
+import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.TAG_ADD
@@ -101,7 +102,7 @@ class AddRepoFlowTest {
     }
 
     private fun start(repository: RepoRepository) {
-        val model = RepoViewModel(repository)
+        val model = RepoViewModel(repository, NoSync)
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickerOwner) {
                 App(model, onOpenAccessSettings = {})
@@ -195,3 +196,6 @@ class AddRepoFlowTest {
         assertFalse("logcat contains the token", shell("logcat -d").contains(token))
     }
 }
+
+/** These flows never start a sync. */
+private val NoSync = RepoSyncer { _, _ -> error("not expected") }

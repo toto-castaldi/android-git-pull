@@ -23,6 +23,7 @@ import com.totocastaldi.android.gitpull.repo.PullStrategy
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoStore
+import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.TAG_BRANCH
@@ -95,7 +96,7 @@ class EditRemoveRepoFlowTest {
     }
 
     private fun start() {
-        val model = RepoViewModel(newRepository())
+        val model = RepoViewModel(newRepository(), NoSync)
         compose.setContent { App(model, onOpenAccessSettings = {}) }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("notes")).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -221,3 +222,6 @@ class EditRemoveRepoFlowTest {
         assertFalse("logcat contains a token", log.contains(oldToken) || log.contains(newToken))
     }
 }
+
+/** These flows never start a sync. */
+private val NoSync = RepoSyncer { _, _ -> error("not expected") }

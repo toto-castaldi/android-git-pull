@@ -1,0 +1,169 @@
+package com.totocastaldi.android.gitpull
+
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.totocastaldi.android.gitpull.git.GitFailure
+import com.totocastaldi.android.gitpull.git.GitResult
+import com.totocastaldi.android.gitpull.repo.GitRepoSyncer
+import com.totocastaldi.android.gitpull.repo.KeystoreTokenStore
+import com.totocastaldi.android.gitpull.repo.RepoConfig
+import com.totocastaldi.android.gitpull.repo.RepoRepository
+import com.totocastaldi.android.gitpull.repo.RepoStore
+import com.totocastaldi.android.gitpull.repo.RepoSyncer
+import com.totocastaldi.android.gitpull.repo.SyncResult
+import com.totocastaldi.android.gitpull.ui.RepoViewModel
+import com.totocastaldi.android.gitpull.ui.TAG_SAVE
+import com.totocastaldi.android.gitpull.ui.TAG_SYNC
+import com.totocastaldi.android.gitpull.ui.TAG_SYNC_PROGRESS
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.eclipse.jgit.api.Git
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Sync action of US-002 on the device: the list while the clone runs, and a real JGit clone into a folder of
+ * the shared storage from a local remote repository in the private storage of the app (the HTTPS remotes are
+ * checked end to end with the app).
+ */
+@RunWith(AndroidJUnit4::class)
+class SyncFlowTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val dir = File(context.filesDir, "sync-flow-test")
+    private val remote = File(dir, "remote")
+    private val parent = File(Environment.getExternalStorageDirectory(), "Documents/gitpull-test-${UUID.randomUUID()}")
+    private val folder = File(parent, "notes")
+
+    private fun newRepository() =
+        RepoRepository(RepoStore(File(dir, "repos.json")), KeystoreTokenStore(File(dir, "tokens"), "sync-flow-test"))
+
+    @Before
+    fun setUp() {
+        shell("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
+        assumeTrue("All files access not granted", Environment.isExternalStorageManager())
+        dir.deleteRecursively()
+        Git.init().setDirectory(remote).setInitialBranch("main").call().use { git ->
+            File(remote, "README.md").writeText("# notes\n")
+            git.add().addFilepattern(".").call()
+            git.commit().setMessage("first").setSign(false).call()
+        }
+    }
+
+    @After
+    fun cleanUp() {
+        dir.deleteRecursively()
+        parent.deleteRecursively()
+    }
+
+    private fun savedRepo(branch: String? = null): RepoConfig {
+        val repo = RepoConfig(
+            id = "r1",
+            url = remote.toURI().toString(),
+            branch = branch,
+            folder = folder.path,
+            customName = "notes"
+        )
+        RepoStore(File(dir, "repos.json")).save(listOf(repo))
+        return repo
+    }
+
+    private fun start(syncer: RepoSyncer) {
+        val model = RepoViewModel(newRepository(), syncer)
+        compose.setContent { App(model, onOpenAccessSettings = {}) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("notes")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun waitForText(text: String) = compose.waitUntil(20_000) {
+        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun syncClonesARepositoryNeverClonedIntoItsFolder() {
+        savedRepo()
+        start(GitRepoSyncer())
+
+        compose.onNodeWithTag(TAG_SYNC).performClick()
+
+        waitForText(context.getString(R.string.sync_success, ""))
+        assertEquals("# notes\n", File(folder, "README.md").readText())
+        assertTrue(newRepository().list().single().lastSync is SyncResult.Success)
+        // Until the pull (US-003) a cloned repository cannot be synchronized again.
+        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aFailedCloneShowsTheReasonAndLeavesNothingInTheStorage() {
+        savedRepo(branch = "missing")
+        start(GitRepoSyncer())
+
+        compose.onNodeWithTag(TAG_SYNC).performClick()
+
+        waitForText(context.getString(R.string.reason_remote_or_branch_not_found))
+        assertFalse(parent.exists())
+        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+    }
+
+    @Test
+    fun aNonEmptyFolderIsRejectedAndKeptAsItIs() {
+        assertTrue(folder.mkdirs())
+        File(folder, "mine.txt").writeText("keep")
+        savedRepo()
+        start(GitRepoSyncer())
+
+        compose.onNodeWithTag(TAG_SYNC).performClick()
+
+        waitForText(context.getString(R.string.reason_storage))
+        assertEquals(listOf("mine.txt"), folder.list()!!.toList())
+        assertEquals("keep", File(folder, "mine.txt").readText())
+    }
+
+    @Test
+    fun theListShowsTheRunningSyncAndStaysUsable() {
+        savedRepo()
+        val release = CountDownLatch(1)
+        start { _, _ ->
+            release.await(20, TimeUnit.SECONDS)
+            GitResult.Failure(GitFailure.NETWORK)
+        }
+
+        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
+        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
+        // The edit form opens and closes while the operation runs.
+        compose.onNodeWithText("notes").performClick()
+        compose.onNodeWithTag(TAG_SAVE).assertExists()
+        compose.onNodeWithText(context.getString(R.string.action_back)).performClick()
+        compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
+
+        release.countDown()
+        waitForText(context.getString(R.string.reason_network))
+        compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+    }
+
+    private fun shell(command: String): String = instrumentation.uiAutomation.executeShellCommand(command).let { fd ->
+        ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
+    }
+}

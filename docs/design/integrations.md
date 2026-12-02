@@ -2,11 +2,13 @@
 
 ## Remoti git via JGit
 
-- Il modulo `:git` espone operazioni sospese (`clone`, `pull`) che restituiscono un esito tipizzato, mai eccezioni di JGit, all'app.
+- Il modulo `:git` espone `GitClient` con operazioni bloccanti (`clone`, poi `pull`) che restituiscono un esito tipizzato (`GitResult`: `Success(upToDate)` o `Failure(GitFailure)`), mai eccezioni di JGit; l'app le esegue fuori dal thread principale e traduce `GitFailure` nei motivi di `SyncResult`.
+- JGit ignora ogni configurazione git fuori dai repository (di sistema, dell'utente e la propria): `:git` installa un `SystemReader` che restituisce configurazioni vuote, perché su Android non c'è una home valida e le operazioni non devono dipendere dalla macchina.
 - Autenticazione HTTPS: se il repository ha un token, è passato a JGit come `UsernamePasswordCredentialsProvider("x-access-token", token)` del singolo comando e non viene conservato da JGit né scritto in `.git/config`. L'URL salvato in `.git/config` non contiene credenziali.
-- Il clone prende solo il branch configurato (`setBranch` e `setBranchesToClone`); clone, fetch e pull hanno un timeout di rete di 30 s, perché senza timeout JGit resta in attesa su una connessione caduta.
+- Il clone parte solo in una cartella assente o vuota: se esiste e non è vuota (o non è una cartella leggibile) l'esito è il motivo storage e nessun file è toccato. Una cartella assente è creata con le cartelle superiori mancanti; se il clone fallisce, anche per un `Error` di JGit, `:git` cancella il contenuto della cartella e le cartelle che ha creato.
+- Il clone prende solo il branch configurato (`setBranch` e `setBranchesToClone`); un branch configurato che non esiste nel remoto dà il motivo remoto o branch inesistente; clone, fetch e pull hanno un timeout di rete di 30 s, perché senza timeout JGit resta in attesa su una connessione caduta.
 - Le operazioni con la rete partono con l'app in primo piano: su API 37 la rete è negata a un'app in background (`APP_BACKGROUND`), e l'errore che ne risulta è un motivo di rete.
-- Errori di JGit (trasporto, autenticazione, riferimento inesistente, I/O) sono tradotti nei motivi di `SyncResult` (`data-model.md`) secondo il tipo dell'eccezione, mai il nome della classe, che R8 offusca nella build release; il messaggio originale è solo dettaglio diagnostico e non deve contenere il token.
+- Errori di JGit sono tradotti in `GitFailure` guardando la catena delle cause, secondo il tipo dell'eccezione e i testi del bundle dei messaggi di JGit (`JGitText`, confrontati come formati `MessageFormat`), mai il nome della classe, che R8 offusca nella build release: autenticazione se un messaggio è `notAuthorized`, `noCredentialsProvider` o `authenticationNotSupported`; remoto o branch inesistente per `NoRemoteRepositoryException`, `InvalidRemoteException` o i testi `remoteBranchNotFound`, `repositoryNotFound`, `invalidURL`, `URINotSupported`; rete per gli errori di socket, DNS, timeout, TLS e ogni altro errore di trasporto; storage per gli altri `IOException`; altro in ogni altro caso. Il messaggio originale non è mostrato né registrato.
 - Versione: JGit `7.8.1.202611041320-r` nel version catalog ([ADR-002](../adr/ADR-002-versione-jgit.md)); dipendenze transitive JavaEWAH, slf4j-api (senza provider: i log di JGit vanno al logger NOP) e commons-codec, con le licenze in `configuration.md`.
 - Regole R8, fornite da `:git` come `consumerProguardFiles` perché JGit non ne distribuisce:
 
@@ -22,7 +24,7 @@
   ```
 
   La `-keep` serve perché i bundle dei messaggi sono creati per riflessione e riempiti per nome dai file `.properties` (senza, ogni operazione fallisce con `NoSuchMethodException`); le `-dontwarn` coprono API della JVM assenti su Android (JMX, Kerberos/SPNEGO, `ProcessHandle`) usate solo da percorsi che l'app non attraversa (senza, la build release fallisce).
-- L'APK esclude le regole fonetiche di commons-codec (`org/apache/commons/codec/language/**`), che JGit non usa.
+- L'APK esclude le regole fonetiche di commons-codec (`org/apache/commons/codec/language/**`), che JGit non usa, con `packaging.resources.excludes` di `:app`.
 
 ## Storage condiviso
 

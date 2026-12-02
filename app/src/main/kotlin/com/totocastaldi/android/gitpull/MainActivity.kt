@@ -43,6 +43,7 @@ import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
 import com.totocastaldi.android.gitpull.ui.AddRepoScreen
+import com.totocastaldi.android.gitpull.ui.RepoListActions
 import com.totocastaldi.android.gitpull.ui.RepoListScreen
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.SaveOutcome
@@ -54,11 +55,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as GitPullApp).repository
+        val app = application as GitPullApp
         setContent {
             MaterialTheme {
                 val model: RepoViewModel =
-                    viewModel(factory = viewModelFactory { initializer { RepoViewModel(repository) } })
+                    viewModel(factory = viewModelFactory { initializer { RepoViewModel(app.repository, app.syncer) } })
                 App(model, onOpenAccessSettings = ::openAllFilesAccessSettings)
             }
         }
@@ -112,18 +113,22 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
         RepoListScreen(
             state = state,
             hasAllFilesAccess = hasAccess,
-            onAdd = {
-                form = AddRepoForm()
-                token.clearText()
-                adding = true
-                requireAccess()
-            },
-            onEdit = { repo ->
-                form = AddRepoForm.of(repo)
-                token.clearText()
-                adding = true
-            },
-            onOpenAccessSettings = onOpenAccessSettings
+            actions = RepoListActions(
+                onAdd = {
+                    form = AddRepoForm()
+                    token.clearText()
+                    adding = true
+                    requireAccess()
+                },
+                onEdit = { repo ->
+                    form = AddRepoForm.of(repo)
+                    token.clearText()
+                    adding = true
+                },
+                onOpenAccessSettings = onOpenAccessSettings,
+                // The operation starts only with all files access (ADR-001).
+                onSync = { repo -> if (requireAccess()) model.sync(repo.id) }
+            )
         )
     }
 
