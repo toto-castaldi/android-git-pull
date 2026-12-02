@@ -5,11 +5,12 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Blocked",
   "branch": "task/TEC-003-apk-release-firmato",
   "dependencies": [
     "TEC-002",
-    "SPIKE-002"
+    "SPIKE-002",
+    "US-003"
   ],
   "requirements": [
     "REQ-NFR-006"
@@ -24,5 +25,9 @@
     "La build release è ottimizzata con R8 con le regole individuate da SPIKE-002 e clone e pull funzionano con essa sul Pixel di riferimento.",
     "Il README documenta come creare la chiave, compilare l'APK release e pubblicarlo su GitHub Releases.",
     "Nessuna chiave, password o file di firma è nel repository; .gitignore li esclude."
-  ]
+  ],
+  "remarks": [
+    "2026-12-02: assembleRelease con la chiave definitiva (PKCS12, CN=Toto Castaldi, versionCode 100, 3.089.605 B) installato sul Pixel 11 Pro; clone dall'app release verificato: pubblico (android-git-pull, d4529d8) e privato con token (test-private, e75c6a9), .git/config senza credenziali, logcat dell'app senza token. Il pull in release si verifica dopo US-003, aggiunta alle dipendenze su decisione dell'utente."
+  ],
+  "blocked_by": "Il criterio 'clone e pull funzionano in release' richiede il pull, che l'app avrà con US-003 (Todo); clone già verificato in release. Si riprende quando US-003 è Done (decisione dell'utente)."
 }
