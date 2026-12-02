@@ -12,7 +12,7 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 | -------- | ------ | --------- |
 | Piattaforma | App Android nativa in Kotlin (JDK 21), minSdk e targetSdk pari all'API level del Pixel di riferimento | Un solo dispositivo di riferimento, stessa toolchain del progetto `android-dektop-mode-herdr-app` |
 | Interfaccia | Jetpack Compose, Material 3, una sola activity | Standard attuale di Android, testabile |
-| Git | JGit (Java puro) nel modulo `:git` | Nessun binario nativo né build JNI; versione e regole R8 decise da SPIKE-002 |
+| Git | JGit 7.8.1 (Java puro) nel modulo `:git`, con regole R8 di consumo (`integrations.md`) | Nessun binario nativo né build JNI; funziona su ART con API 37 anche con R8, circa 0,8 MB nell'APK release ([ADR-002](../adr/ADR-002-versione-jgit.md)) |
 | Moduli | `:app` e `:git`, con `:git` indipendente dall'interfaccia (`modules.md`) | La logica git si prova con test unitari JVM su repository locali |
 | Configurazione | Elenco dei repository nello storage privato dell'app; token cifrati con una chiave AES dell'Android Keystore | Nessun database necessario per pochi repository; i token non escono mai in chiaro (`security.md`) |
 | Strategie di pull | Fast-forward esplicito oppure fetch e reset hard al branch remoto più pulizia dei file non tracciati | Comportamento prevedibile, senza merge né conflitti da risolvere sul telefono (`invariants.md`) |
@@ -23,4 +23,4 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 
 Decisions still to be closed and the backlog items that will close them:
 
-- Versione di JGit, regole R8 e impatto sulla dimensione dell'APK su API 37 — SPIKE-002
+- None.
