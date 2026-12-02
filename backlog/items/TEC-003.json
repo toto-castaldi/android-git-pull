@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "task/TEC-003-apk-release-firmato",
   "dependencies": [
     "TEC-002",
     "SPIKE-002"
