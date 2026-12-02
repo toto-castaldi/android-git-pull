@@ -47,7 +47,13 @@ object GitErrors {
     }
 
     private fun notFoundFormats(): List<String> = JGitText.get().let {
-        listOf(it.remoteBranchNotFound, it.repositoryNotFound, it.invalidURL, it.URINotSupported)
+        listOf(
+            it.remoteBranchNotFound,
+            it.remoteDoesNotHaveSpec,
+            it.repositoryNotFound,
+            it.invalidURL,
+            it.URINotSupported
+        )
     }
 
     /** Whether [message] is an instance of the MessageFormat [format]: all its literal parts appear in order. */

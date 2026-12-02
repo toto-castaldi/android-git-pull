@@ -32,7 +32,6 @@ import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.FailureReason
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.SyncResult
-import com.totocastaldi.android.gitpull.repo.canSync
 import java.text.DateFormat
 import java.util.Date
 
@@ -123,13 +122,13 @@ private fun RepoCard(repo: RepoConfig, syncing: Boolean, onClick: () -> Unit, on
                 Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
             }
             Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
-            SyncRow(syncing = syncing, enabled = repo.canSync(), onSync = onSync)
+            SyncRow(syncing = syncing, onSync = onSync)
         }
     }
 }
 
 @Composable
-private fun SyncRow(syncing: Boolean, enabled: Boolean, onSync: () -> Unit) {
+private fun SyncRow(syncing: Boolean, onSync: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
@@ -141,7 +140,7 @@ private fun SyncRow(syncing: Boolean, enabled: Boolean, onSync: () -> Unit) {
         }
         FilledTonalButton(
             onClick = onSync,
-            enabled = enabled && !syncing,
+            enabled = !syncing,
             modifier = Modifier.testTag(TAG_SYNC)
         ) { Text(stringResource(R.string.action_sync)) }
     }
@@ -172,6 +171,7 @@ private fun reasonLabel(reason: FailureReason): Int = when (reason) {
     FailureReason.REMOTE_OR_BRANCH_NOT_FOUND -> R.string.reason_remote_or_branch_not_found
     FailureReason.LOCAL_CHANGES -> R.string.reason_local_changes
     FailureReason.DIVERGED -> R.string.reason_diverged
+    FailureReason.WRONG_BRANCH -> R.string.reason_wrong_branch
     FailureReason.STORAGE -> R.string.reason_storage
     FailureReason.OTHER -> R.string.reason_other
 }

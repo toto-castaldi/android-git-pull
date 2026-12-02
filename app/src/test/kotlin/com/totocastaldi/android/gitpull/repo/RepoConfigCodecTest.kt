@@ -19,7 +19,8 @@ class RepoConfigCodecTest {
                 SyncResult.Success(1L, true)
             ),
             RepoConfig("c", "https://h/c.git", null, "/f/c", lastSync = SyncResult.Failure(2L, FailureReason.DIVERGED)),
-            RepoConfig("d", "https://h/d.git", null, "/f/d", customName = "Notes")
+            RepoConfig("d", "https://h/d.git", null, "/f/d", customName = "Notes"),
+            RepoConfig("e", "https://h/e.git", "dev", "/f/e", cloned = true)
         )
 
         assertEquals(repos, RepoConfigCodec.decode(RepoConfigCodec.encode(repos)))
@@ -33,6 +34,17 @@ class RepoConfigCodecTest {
         assertTrue(text.contains("\"FAST_FORWARD_ONLY\""))
         assertTrue(text.contains("\"never\""))
         assertTrue(text.contains("\"name\": null"))
+    }
+
+    @Test
+    fun aFileWithoutClonedTakesItFromTheLastSynchronization() {
+        val success = """{"id":"a","url":"https://h/a.git","folder":"/f/a",""" +
+            """"lastSync":{"type":"success","time":1,"upToDate":true}}"""
+        val never = """{"id":"b","url":"https://h/b.git","folder":"/f/b"}"""
+
+        val repos = RepoConfigCodec.decode("""{"version":1,"repos":[$success,$never]}""")
+
+        assertEquals(listOf(true, false), repos.map { it.cloned })
     }
 
     @Test

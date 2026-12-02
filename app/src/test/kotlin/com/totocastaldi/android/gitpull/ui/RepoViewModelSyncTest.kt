@@ -135,15 +135,19 @@ class RepoViewModelSyncTest {
     }
 
     @Test
-    fun aClonedRepositoryIsNotClonedAgain() = runTest(dispatcher) {
+    fun aClonedRepositorySyncsAgainAndRecordsThePullOutcome() = runTest(dispatcher) {
         val repo = add("https://h/notes.git")
         repository.recordSync(repo.id, null, SyncResult.Success(1L, false))
         val model = model()
 
         model.sync(repo.id)
+        syncer.outcome.complete(GitResult.Failure(GitFailure.LOCAL_CHANGES))
+        awaitSyncs(model)
 
-        assertEquals(emptySet<String>(), model.state.value.syncing)
-        assertTrue(syncer.calls.isEmpty())
+        assertEquals(listOf(repo.id to null), syncer.calls)
+        val synced = model.state.value.repos.single()
+        assertEquals(SyncResult.Failure(NOW, FailureReason.LOCAL_CHANGES), synced.lastSync)
+        assertTrue(synced.cloned)
     }
 
     @Test

@@ -119,11 +119,13 @@ class RepoRepository(
 
     /**
      * Records [result] as the last synchronization of the repository [id], if it still exists and still follows
-     * [branch], the branch the operation used; otherwise nothing changes. Returns the updated repository.
+     * [branch], the branch the operation used; otherwise nothing changes. A success marks the repository as
+     * cloned. Returns the updated repository.
      */
     fun recordSync(id: String, branch: String?, result: SyncResult): RepoConfig? {
         val existing = list()
-        val repo = existing.firstOrNull { it.id == id && it.branch == branch }?.copy(lastSync = result) ?: return null
+        val repo = existing.firstOrNull { it.id == id && it.branch == branch }
+            ?.let { it.copy(lastSync = result, cloned = it.cloned || result is SyncResult.Success) } ?: return null
         val updated = existing.map { if (it.id == id) repo else it }
         persistence.save(updated)
         cache = updated

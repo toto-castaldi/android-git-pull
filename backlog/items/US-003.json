@@ -6,7 +6,7 @@
   "module": "MOD-002",
   "type": "User Story",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-003-aggiornare-repository-strategia-pull",
   "dependencies": [
     "US-002"
@@ -24,5 +24,11 @@
     "Con 'solo fast-forward' e modifiche locali o storia divergente, il pull fallisce con il motivo e nessun file della copia locale cambia (test unitari JVM).",
     "Con 'sovrascrivi con il remoto' la copia locale diventa identica al branch remoto, scartando modifiche, commit locali e file non tracciati (test unitari JVM).",
     "L'esito del pull è registrato nell'elenco e il pull reale di un repository privato riesce sul Pixel di riferimento."
-  ]
+  ],
+  "outcome": "Pull dall'azione Sync: :git con GitClient.pull (GitPull, interfaccia GitOperations) che controlla la copia locale prima del fetch (.git mancante o non repository → storage; origin con URL diverso, confronto URIish → remoto; HEAD su un branch diverso dal configurato o staccato → nuovo motivo WRONG_BRANCH 'branch diverso', mai cambio di branch), fetch del solo branch con token per comando; solo fast-forward: stato pulito prima del fetch (file ignorati esclusi), 'già aggiornato' se stesso commit, storia divergente se HEAD non è antenato del remoto, altrimenti merge FF_ONLY; sovrascrivi: reset --hard sul remoto e clean di file e cartelle non tracciati (ignorati conservati). Testo JGit remoteDoesNotHaveSpec tradotto in remoto o branch inesistente. :app: campo persistito 'cloned' (nei file senza il campo vale true se lastSync è un successo), Sync fa pull se clonato e clone altrimenti, sempre attivo; un successo segna clonato, un cambio di branch lo mantiene. Requisiti e design aggiornati (REQ-SYNC-001/002, glossario, invariants, integrations, data-model, test-strategy) con le regole decise dall'utente su copia non valida e branch diverso; README aggiornato. Nessuna nuova dipendenza. Verifiche: gate completo; test JVM del gate (GitErrorsTest 13, RepoSyncTest 4, RepoRepositoryTest 19, RepoConfigCodecTest 5, RepoViewModelSyncTest 5); -Pintegration GitPullIntegrationTest 15/15 (FF e già aggiornato, rifiuto senza alcun cambiamento di file e riferimenti per modifica, stage, non tracciato, divergenza, commit locali, .git mancante, origin diverso, branch diverso e HEAD staccato in entrambe le strategie, branch sparito, 401, sovrascrittura completa, token assente da .git/config) e GitCloneIntegrationTest 9/9; connectedDebugAndroidTest 26/26 sul Pixel 11 Pro (SyncFlowTest 7: clone poi già aggiornato poi pull FF reale JGit, modifiche locali rifiutate, sovrascrittura, .git mancante). End-to-end sul Pixel con l'app debug guidata via adb (configurazione scritta con run-as): https://github.com/toto-castaldi/android-git-pull in Documents/e2e-us003-pub-ff (solo FF) e -pub-ow (sovrascrivi): clone 'Synchronized', secondo Sync 'Up to date', poi con README modificato e un file non tracciato via adb: FF 'Failed: the local copy has changes' con README identico (md5), sovrascrivi 'Synchronized' con README ripristinato e file non tracciato rimosso; .git/config senza credenziali; test-private (clone di US-002 in Documents/e2e-us002-private) senza token: 'authentication failed', cartella intatta. logcat -b all (21.989 righe) senza x-access-token, ghp_, github_pat_, gho_ né URL con credenziali. Non verificato da me: pull con token del repository privato, che richiede il token digitato dall'utente (manual check).",
+  "manual_checks": [
+    "Sul Pixel, nell'app debug installata, toccare la riga 'test-private' (già configurata sulla cartella Documents/e2e-us002-private), inserire il token del repository e salvare, poi toccare Sync: atteso 'Up to date on …' (o 'Synchronized on …'); infine 'adb logcat -d -b all | grep -E \"x-access-token|ghp_|github_pat_\"' non trova nulla."
+  ],
+  "changelog": "Added: Sync di un repository già clonato lo aggiorna dal remoto in solo fast-forward o sovrascrivendo la copia locale",
+  "closed_at": "2026-12-02"
 }
