@@ -10,3 +10,4 @@ A spike is a backlog item of type `Spike` (`SPIKE-NNN`) that answers explicit qu
 | Spike | Title | Outcome |
 | ----- | ----- | ------- |
 | [SPIKE-001](SPIKE-001-jgit-cartella-utente.md) | JGit su una cartella scelta dall'utente su API 37 | Positive |
+| [SPIKE-002](SPIKE-002-jgit-android-r8.md) | JGit su Android API 37 con R8 | Positive |

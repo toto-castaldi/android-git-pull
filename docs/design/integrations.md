@@ -3,9 +3,26 @@
 ## Remoti git via JGit
 
 - Il modulo `:git` espone operazioni sospese (`clone`, `pull`) che restituiscono un esito tipizzato, mai eccezioni di JGit, all'app.
-- Autenticazione HTTPS: se il repository ha un token, è passato a JGit come credenziale per la sola operazione e non viene conservato da JGit né scritto in `.git/config`. L'URL salvato in `.git/config` non contiene credenziali.
-- Errori di JGit (trasporto, autenticazione, riferimento inesistente, I/O) sono tradotti nei motivi di `SyncResult` (`data-model.md`); il messaggio originale è solo dettaglio diagnostico e non deve contenere il token.
-- Versione di JGit, dipendenze transitive e regole R8: definite da SPIKE-002.
+- Autenticazione HTTPS: se il repository ha un token, è passato a JGit come `UsernamePasswordCredentialsProvider("x-access-token", token)` del singolo comando e non viene conservato da JGit né scritto in `.git/config`. L'URL salvato in `.git/config` non contiene credenziali.
+- Il clone prende solo il branch configurato (`setBranch` e `setBranchesToClone`); clone, fetch e pull hanno un timeout di rete di 30 s, perché senza timeout JGit resta in attesa su una connessione caduta.
+- Le operazioni con la rete partono con l'app in primo piano: su API 37 la rete è negata a un'app in background (`APP_BACKGROUND`), e l'errore che ne risulta è un motivo di rete.
+- Errori di JGit (trasporto, autenticazione, riferimento inesistente, I/O) sono tradotti nei motivi di `SyncResult` (`data-model.md`) secondo il tipo dell'eccezione, mai il nome della classe, che R8 offusca nella build release; il messaggio originale è solo dettaglio diagnostico e non deve contenere il token.
+- Versione: JGit `7.8.1.202611041320-r` nel version catalog ([ADR-002](../adr/ADR-002-versione-jgit.md)); dipendenze transitive JavaEWAH, slf4j-api (senza provider: i log di JGit vanno al logger NOP) e commons-codec, con le licenze in `configuration.md`.
+- Regole R8, fornite da `:git` come `consumerProguardFiles` perché JGit non ne distribuisce:
+
+  ```
+  -keep class * extends org.eclipse.jgit.nls.TranslationBundle {
+      public <init>();
+      public <fields>;
+  }
+  -dontwarn java.lang.ProcessHandle
+  -dontwarn java.lang.management.ManagementFactory
+  -dontwarn javax.management.**
+  -dontwarn org.ietf.jgss.**
+  ```
+
+  La `-keep` serve perché i bundle dei messaggi sono creati per riflessione e riempiti per nome dai file `.properties` (senza, ogni operazione fallisce con `NoSuchMethodException`); le `-dontwarn` coprono API della JVM assenti su Android (JMX, Kerberos/SPNEGO, `ProcessHandle`) usate solo da percorsi che l'app non attraversa (senza, la build release fallisce).
+- L'APK esclude le regole fonetiche di commons-codec (`org/apache/commons/codec/language/**`), che JGit non usa.
 
 ## Storage condiviso
 

@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Spike",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "spike/SPIKE-002-jgit-android-r8",
   "dependencies": [
     "TEC-002"
@@ -18,7 +18,9 @@
   ],
   "design_references": [
     "design/integrations",
-    "design/configuration"
+    "design/configuration",
+    "design/security",
+    "ADR-002"
   ],
   "description": "Verificare quale versione di JGit funziona su ART con API 37, anche nella build release ottimizzata con R8.",
   "acceptance_criteria": [
@@ -29,5 +31,7 @@
   ],
   "remarks": [
     "Il codice esplorativo non viene unito a main."
-  ]
+  ],
+  "outcome": "Report docs/spikes/SPIKE-002-jgit-android-r8.md e ADR-002: JGit 7.8.1.202611041320-r raccomandata; dipendenze JavaEWAH 1.2.3 e commons-codec 1.22.1 (Apache-2.0), slf4j-api 2.0.18 (MIT), JGit EDL-1.0, tutte compatibili con Apache-2.0. Regole R8: keep dei TranslationBundle e dontwarn di ProcessHandle, JMX e org.ietf.jgss, provate entrambe togliendole (build fallita senza dontwarn, NoSuchMethodException a runtime senza keep). APK release R8 1,79 MiB senza JGit e 2,59 MiB con JGit (+0,80 MiB). Sul Pixel 11 Pro via USB, app esplorativa del branch spike/SPIKE-002-explore (non unita): clone e pull fast-forward reali del repository pubblico e di toto-castaldi/test-private con token, sia in debug sia nella release R8 firmata con chiave usa e getta; .git/config senza credenziali, logcat completo senza token né URL con credenziali. Scoperto che su API 37 la rete è negata all'app in background. Decisione aperta chiusa in docs/design/README.md; design aggiornato in integrations, configuration e security. Gate verde.",
+  "closed_at": "2026-12-02"
 }
