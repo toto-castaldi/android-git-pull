@@ -30,12 +30,12 @@ import com.totocastaldi.android.gitpull.ui.TAG_BRANCH
 import com.totocastaldi.android.gitpull.ui.TAG_CHOOSE_FOLDER
 import com.totocastaldi.android.gitpull.ui.TAG_CONFIRM_REMOVE
 import com.totocastaldi.android.gitpull.ui.TAG_NAME
-import com.totocastaldi.android.gitpull.ui.TAG_REMOVE
 import com.totocastaldi.android.gitpull.ui.TAG_REMOVE_TOKEN
-import com.totocastaldi.android.gitpull.ui.TAG_REPO
 import com.totocastaldi.android.gitpull.ui.TAG_SAVE
 import com.totocastaldi.android.gitpull.ui.TAG_TOKEN
 import com.totocastaldi.android.gitpull.ui.TAG_URL
+import com.totocastaldi.android.gitpull.ui.editTheRepo
+import com.totocastaldi.android.gitpull.ui.removeTheRepo
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
@@ -51,8 +51,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Edit and remove flow of US-005 on the device, with the app code and a real folder of the shared storage
- * that holds files: removing the repository must leave them as they are.
+ * Edit and remove flow of US-005 and US-008 on the device, both from the icons of the swiped row, with the app code
+ * and a real folder of the shared storage that holds files: removing the repository must leave them as they are.
  */
 @RunWith(AndroidJUnit4::class)
 class EditRemoveRepoFlowTest {
@@ -113,7 +113,7 @@ class EditRemoveRepoFlowTest {
         val repo = synchronizedRepo()
         start()
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.editTheRepo()
         compose.onNodeWithTag(TAG_URL).assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false))
         compose.onNodeWithTag(TAG_CHOOSE_FOLDER).assertDoesNotExist()
         compose.onNodeWithText(folder.path).assertExists()
@@ -151,7 +151,7 @@ class EditRemoveRepoFlowTest {
         val repo = synchronizedRepo()
         start()
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.editTheRepo()
         compose.onNodeWithTag(TAG_NAME).performTextClearance()
         compose.onNodeWithTag(TAG_NAME).performTextInput("Notes")
         compose.onNodeWithTag(TAG_SAVE).performScrollTo().performClick()
@@ -168,7 +168,7 @@ class EditRemoveRepoFlowTest {
         val repo = synchronizedRepo()
         start()
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.editTheRepo()
         compose.onNodeWithTag(TAG_REMOVE_TOKEN).performScrollTo().performClick()
 
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(TAG_REMOVE_TOKEN)).fetchSemanticsNodes().isEmpty() }
@@ -189,13 +189,20 @@ class EditRemoveRepoFlowTest {
         val repo = synchronizedRepo()
         start()
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
-        compose.onNodeWithTag(TAG_REMOVE).performScrollTo().performClick()
-        // Cancelling the confirmation keeps the repository.
-        compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
-        assertEquals(1, newRepository().list().size)
+        // The edit form has no remove action any more.
+        compose.editTheRepo()
+        compose.onNodeWithTag(TAG_SAVE).assertExists()
+        compose.onNodeWithText(context.getString(R.string.action_remove)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.action_back)).performClick()
 
-        compose.onNodeWithTag(TAG_REMOVE).performScrollTo().performClick()
+        compose.removeTheRepo()
+        // Cancelling the confirmation keeps the repository and its files.
+        compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
+        compose.onNodeWithText("notes").assertExists()
+        assertEquals(1, newRepository().list().size)
+        assertEquals(oldToken, tokens().read(repo.id))
+
+        compose.removeTheRepo()
         compose.onNodeWithTag(TAG_CONFIRM_REMOVE).performClick()
 
         compose.waitUntil(5_000) { listIsEmpty() }

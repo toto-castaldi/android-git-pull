@@ -1,5 +1,6 @@
 package com.totocastaldi.android.gitpull.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,13 +29,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.totocastaldi.android.gitpull.R
@@ -45,17 +53,28 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003), its
- * Sync button starts its operation (REQ-SYNC-001), shown as running until its outcome is recorded. "Update all"
- * in the top bar synchronizes every repository (REQ-SYNC-003): while it runs the actions of the rows and the add
- * button are disabled, and at the end a snackbar counts the successes and the failures. A snackbar also tells when
- * the app chosen for a repository could not be started after its Sync (REQ-SYNC-004).
+ * List of the configured repositories (REQ-REPO-001); a tap on a row starts its Sync (REQ-SYNC-001, REQ-SYNC-002),
+ * shown as running until its outcome is recorded. Swiping a row to the left shows its Edit and Remove icons
+ * (REQ-REPO-003), on one row at a time: while they are shown, a tap on a row or on the list only hides them. A
+ * short note above the rows tells how to reach these actions. "Update all" in the top bar synchronizes every
+ * repository (REQ-SYNC-003): while it runs the actions of the rows and the add button are disabled, and at the end a
+ * snackbar counts the successes and the failures. Snackbars also tell
+ * when the app chosen for a repository could not be started after its Sync (REQ-SYNC-004) and when a repository
+ * could not be removed.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: RepoListActions) {
     val snackbar = remember { SnackbarHostState() }
     Messages(state, snackbar, actions.onMessageShown)
+    val selection = RowSelection(
+        open = rememberSaveable { mutableStateOf(null) },
+        removing = rememberSaveable { mutableStateOf(null) }
+    )
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState.isScrollInProgress, state.updatingAll) {
+        if (listState.isScrollInProgress || state.updatingAll) selection.open = null
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -73,48 +92,96 @@ fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: Re
         floatingActionButton = { AddButton(enabled = !state.updatingAll, onAdd = actions.onAdd) }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).testTag(TAG_LIST),
-            // Room below the last row for the floating button, so that it never covers a Sync button.
+            state = listState,
+            // A tap outside the rows hides the icons of the open row.
+            modifier = Modifier.fillMaxSize().padding(padding).testTag(TAG_LIST)
+                .pointerInput(Unit) { detectTapGestures { selection.open = null } },
+            // Room below the last row for the floating button, so that it never covers the last row.
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = LIST_BOTTOM_PADDING),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!hasAllFilesAccess) {
-                item { AllFilesAccessCard(actions.onOpenAccessSettings) }
+            header(state, hasAllFilesAccess, actions.onOpenAccessSettings)
+            items(state.repos, key = { it.id }) { repo -> RepoItem(repo, state, selection, actions.repo) }
+        }
+    }
+    state.repos.firstOrNull { it.id == selection.removing }?.let { repo ->
+        RemoveDialog(
+            name = repo.name,
+            onConfirm = {
+                selection.removing = null
+                actions.repo.onRemove(repo)
+            },
+            onDismiss = { selection.removing = null }
+        )
+    }
+}
+
+/** The row whose Edit and Remove icons are shown, and the repository whose removal waits for confirmation. */
+private class RowSelection(open: MutableState<String?>, removing: MutableState<String?>) {
+    var open by open
+    var removing by removing
+}
+
+/** A row of the list: a tap starts its Sync, a swipe to the left shows its Edit and Remove icons. */
+@Composable
+private fun RepoItem(repo: RepoConfig, state: RepoListState, selection: RowSelection, actions: RepoActions) {
+    val status = RowStatus(
+        syncing = repo.id in state.syncing,
+        waiting = repo.id in state.waiting,
+        enabled = !state.updatingAll
+    )
+    SwipeableRow(
+        open = selection.open == repo.id,
+        enabled = status.enabled,
+        onOpenChange = { open ->
+            if (open) {
+                selection.open = repo.id
+            } else if (selection.open == repo.id) {
+                selection.open = null
             }
-            if (state.loaded && state.repos.isEmpty()) {
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
+        },
+        actions = RowActions(
+            onEdit = {
+                selection.open = null
+                actions.onEdit(repo)
+            },
+            onRemove = {
+                selection.open = null
+                selection.removing = repo.id
             }
-            items(state.repos, key = { it.id }) { repo ->
-                RepoCard(
-                    repo = repo,
-                    status = RowStatus(
-                        syncing = repo.id in state.syncing,
-                        waiting = repo.id in state.waiting,
-                        enabled = !state.updatingAll
-                    ),
-                    onClick = { actions.onEdit(repo) },
-                    onSync = { actions.onSync(repo) }
-                )
+        )
+    ) {
+        RepoCard(repo = repo, status = status) {
+            // With the icons of a row shown, a tap only hides them.
+            if (selection.open != null) {
+                selection.open = null
+            } else if (!status.syncing) {
+                actions.onSync(repo)
             }
         }
     }
 }
 
-/** What the list does on the user's actions. */
+/** What the list does on the user's actions; [repo] holds the actions of a row. */
 class RepoListActions(
     val onAdd: () -> Unit,
-    val onEdit: (RepoConfig) -> Unit,
     val onOpenAccessSettings: () -> Unit,
-    val onSync: (RepoConfig) -> Unit,
     val onSyncAll: () -> Unit,
-    val onMessageShown: (ShownMessage) -> Unit
+    val onMessageShown: (ShownMessage) -> Unit,
+    val repo: RepoActions
 )
 
-/** The snackbars of the list: the summary of "Update all" and the app that could not be started after a Sync. */
+/** The actions of a row: Sync on a tap, Edit and Remove from the icons shown by a swipe (REQ-REPO-003). */
+class RepoActions(
+    val onSync: (RepoConfig) -> Unit,
+    val onEdit: (RepoConfig) -> Unit,
+    val onRemove: (RepoConfig) -> Unit
+)
+
+/**
+ * The snackbars of the list: the summary of "Update all", the app that could not be started after a Sync and the
+ * repository that could not be removed.
+ */
 @Composable
 private fun Messages(state: RepoListState, snackbar: SnackbarHostState, onShown: (ShownMessage) -> Unit) {
     val resources = LocalResources.current
@@ -130,6 +197,13 @@ private fun Messages(state: RepoListState, snackbar: SnackbarHostState, onShown:
         if (launchFailed != null) {
             snackbar.showSnackbar(resources.getString(R.string.launch_app_failed, launchFailed))
             onShown(ShownMessage.LAUNCH_FAILED)
+        }
+    }
+    val removeFailed = state.removeFailed
+    LaunchedEffect(removeFailed) {
+        if (removeFailed != null) {
+            snackbar.showSnackbar(resources.getString(R.string.error_remove_failed, removeFailed))
+            onShown(ShownMessage.REMOVE_FAILED)
         }
     }
 }
@@ -157,22 +231,13 @@ private fun AddButton(enabled: Boolean, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
+private fun RepoCard(repo: RepoConfig, status: RowStatus, onClick: () -> Unit) {
+    val syncLabel = stringResource(R.string.action_sync)
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth().testTag(TAG_ACCESS_CARD)
+        onClick = onClick,
+        enabled = status.enabled,
+        modifier = Modifier.fillMaxWidth().testTag(TAG_REPO).semantics { onClick(label = syncLabel, action = null) }
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.permission_text), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onOpenAccessSettings) { Text(stringResource(R.string.permission_open_settings)) }
-        }
-    }
-}
-
-@Composable
-private fun RepoCard(repo: RepoConfig, status: RowStatus, onClick: () -> Unit, onSync: () -> Unit) {
-    Card(onClick = onClick, enabled = status.enabled, modifier = Modifier.fillMaxWidth().testTag(TAG_REPO)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(repo.name, style = MaterialTheme.typography.titleMedium)
             Text(repo.url, style = MaterialTheme.typography.bodySmall)
@@ -193,16 +258,18 @@ private fun RepoCard(repo: RepoConfig, status: RowStatus, onClick: () -> Unit, o
                 Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
             }
             Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
-            SyncRow(status = status, onSync = onSync)
+            SyncStatus(status)
         }
     }
 }
 
+/** The operation of the row, running or waiting for "Update all"; nothing otherwise. */
 @Composable
-private fun SyncRow(status: RowStatus, onSync: () -> Unit) {
+private fun SyncStatus(status: RowStatus) {
+    if (!status.syncing && !status.waiting) return
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (status.syncing) {
@@ -215,11 +282,6 @@ private fun SyncRow(status: RowStatus, onSync: () -> Unit) {
                 modifier = Modifier.testTag(TAG_SYNC_WAITING)
             )
         }
-        FilledTonalButton(
-            onClick = onSync,
-            enabled = status.enabled && !status.syncing,
-            modifier = Modifier.testTag(TAG_SYNC)
-        ) { Text(stringResource(R.string.action_sync)) }
     }
 }
 
@@ -257,7 +319,6 @@ const val TAG_ADD = "add"
 const val TAG_LIST = "repoList"
 const val TAG_REPO = "repo"
 const val TAG_ACCESS_CARD = "accessCard"
-const val TAG_SYNC = "sync"
 const val TAG_SYNC_PROGRESS = "syncProgress"
 const val TAG_SYNC_WAITING = "syncWaiting"
 const val TAG_SYNC_ALL = "syncAll"

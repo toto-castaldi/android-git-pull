@@ -26,13 +26,14 @@ import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.TAG_ADD
 import com.totocastaldi.android.gitpull.ui.TAG_REPO
 import com.totocastaldi.android.gitpull.ui.TAG_SAVE
-import com.totocastaldi.android.gitpull.ui.TAG_SYNC
 import com.totocastaldi.android.gitpull.ui.TAG_SYNC_ALL
 import com.totocastaldi.android.gitpull.ui.TAG_SYNC_PROGRESS
+import com.totocastaldi.android.gitpull.ui.editTheRepo
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.eclipse.jgit.api.Git
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -117,7 +118,7 @@ class SyncFlowTest {
     }
 
     private fun syncAndWait(previous: SyncResult): SyncResult {
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_REPO).performClick()
         waitForOutcome { it != previous }
         compose.waitForIdle()
         return newRepository().list().single().lastSync
@@ -131,7 +132,7 @@ class SyncFlowTest {
         val cloned = syncAndWait(SyncResult.Never)
         assertTrue(cloned is SyncResult.Success && !cloned.upToDate)
         assertEquals("# notes\n", File(folder, "README.md").readText())
-        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+        compose.onNodeWithTag(TAG_REPO).assertIsEnabled()
 
         val upToDate = syncAndWait(cloned)
         assertTrue(upToDate is SyncResult.Success && upToDate.upToDate)
@@ -192,11 +193,11 @@ class SyncFlowTest {
         savedRepo(branch = "missing")
         start(GitRepoSyncer())
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_REPO).performClick()
 
         waitForText(context.getString(R.string.reason_remote_or_branch_not_found))
         assertFalse(parent.exists())
-        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+        compose.onNodeWithTag(TAG_REPO).assertIsEnabled()
     }
 
     @Test
@@ -206,7 +207,7 @@ class SyncFlowTest {
         savedRepo()
         start(GitRepoSyncer())
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_REPO).performClick()
 
         waitForText(context.getString(R.string.reason_storage))
         assertEquals(listOf("mine.txt"), folder.list()!!.toList())
@@ -217,16 +218,23 @@ class SyncFlowTest {
     fun theListShowsTheRunningSyncAndStaysUsable() {
         savedRepo()
         val release = CountDownLatch(1)
+        val calls = AtomicInteger()
         start { _, _ ->
+            calls.incrementAndGet()
             release.await(20, TimeUnit.SECONDS)
             GitResult.Failure(GitFailure.NETWORK)
         }
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        // The row has no Sync button: a tap on it starts the operation.
+        compose.onNodeWithText(context.getString(R.string.action_sync)).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_REPO).performClick()
         compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
-        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
+        // A second tap while it runs starts no other operation.
+        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.waitForIdle()
+        assertEquals(1, calls.get())
         // The edit form opens and closes while the operation runs.
-        compose.onNodeWithText("notes").performClick()
+        compose.editTheRepo()
         compose.onNodeWithTag(TAG_SAVE).assertExists()
         compose.onNodeWithText(context.getString(R.string.action_back)).performClick()
         compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
@@ -234,7 +242,8 @@ class SyncFlowTest {
         release.countDown()
         waitForText(context.getString(R.string.reason_network))
         compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertDoesNotExist()
-        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
+        compose.onNodeWithTag(TAG_REPO).assertIsEnabled()
+        assertEquals(1, calls.get())
     }
 
     @Test
@@ -274,14 +283,12 @@ class SyncFlowTest {
         compose.onNodeWithTag(TAG_SYNC_ALL).performClick()
         compose.onNodeWithTag(TAG_SYNC_PROGRESS).assertExists()
         compose.onNodeWithTag(TAG_SYNC_ALL).assertIsNotEnabled()
-        compose.onNodeWithTag(TAG_SYNC).assertIsNotEnabled()
         compose.onNodeWithTag(TAG_REPO).assertIsNotEnabled()
         compose.onNodeWithTag(TAG_ADD).assertIsNotEnabled()
 
         release.countDown()
         waitForText(context.getString(R.string.update_all_summary, 1, 0))
         compose.onNodeWithTag(TAG_SYNC_ALL).assertIsEnabled()
-        compose.onNodeWithTag(TAG_SYNC).assertIsEnabled()
         compose.onNodeWithTag(TAG_REPO).assertIsEnabled()
         compose.onNodeWithTag(TAG_ADD).assertIsEnabled()
     }

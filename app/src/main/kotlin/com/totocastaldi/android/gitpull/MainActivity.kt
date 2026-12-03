@@ -40,6 +40,7 @@ import com.totocastaldi.android.gitpull.repo.AddResult
 import com.totocastaldi.android.gitpull.repo.FolderChoice
 import com.totocastaldi.android.gitpull.repo.FolderPaths
 import com.totocastaldi.android.gitpull.repo.NewRepo
+import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
@@ -47,6 +48,7 @@ import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
 import com.totocastaldi.android.gitpull.ui.AddRepoScreen
 import com.totocastaldi.android.gitpull.ui.InstalledApps
 import com.totocastaldi.android.gitpull.ui.LaunchRequest
+import com.totocastaldi.android.gitpull.ui.RepoActions
 import com.totocastaldi.android.gitpull.ui.RepoListActions
 import com.totocastaldi.android.gitpull.ui.RepoListScreen
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
@@ -126,16 +128,14 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                     adding = true
                     requireAccess()
                 },
-                onEdit = { repo ->
+                onOpenAccessSettings = onOpenAccessSettings,
+                onSyncAll = { if (requireAccess()) model.syncAll() },
+                onMessageShown = model::messageShown,
+                repo = rowActions(model, requireAccess) { repo ->
                     form = AddRepoForm.of(repo)
                     token.clearText()
                     adding = true
-                },
-                onOpenAccessSettings = onOpenAccessSettings,
-                // The operation starts only with all files access (ADR-001).
-                onSync = { repo -> if (requireAccess()) model.sync(repo.id) },
-                onSyncAll = { if (requireAccess()) model.syncAll() },
-                onMessageShown = model::messageShown
+                }
             )
         )
     }
@@ -144,6 +144,13 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
         AllFilesAccessDialog(onOpenAccessSettings, onClose = { askAccess = false })
     }
 }
+
+/** Actions of a row: Sync, only with all files access (ADR-001), Edit and Remove (REQ-REPO-003). */
+private fun rowActions(model: RepoViewModel, requireAccess: () -> Boolean, onEdit: (RepoConfig) -> Unit) = RepoActions(
+    onSync = { repo -> if (requireAccess()) model.sync(repo.id) },
+    onEdit = onEdit,
+    onRemove = { repo -> model.remove(repo.id) }
+)
 
 /** Starts the app requested after a successful Sync of a row (REQ-SYNC-004) and tells whether it started. */
 @Composable
@@ -192,7 +199,7 @@ private fun addActions(
     )
 }
 
-/** Actions of the edit form: save, remove the token, remove the repository (REQ-REPO-003). */
+/** Actions of the edit form: save and remove the token (REQ-REPO-003). */
 private fun editActions(model: RepoViewModel, host: FormHost): AddRepoActions = with(host) {
     val id = requireNotNull(form.value.editingId)
     val update = { change: (AddRepoForm) -> AddRepoForm -> form.value = change(form.value) }
@@ -223,17 +230,6 @@ private fun editActions(model: RepoViewModel, host: FormHost): AddRepoActions = 
                     } else {
                         it.copy(saving = false, error = R.string.error_remove_token_failed)
                     }
-                }
-            }
-        },
-        onRemove = {
-            update { it.copy(saving = true, error = null) }
-            model.remove(id) { removed ->
-                if (removed) {
-                    token.clearText()
-                    onClose()
-                } else {
-                    update { it.copy(saving = false, error = R.string.error_remove_failed) }
                 }
             }
         }

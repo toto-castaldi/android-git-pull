@@ -29,8 +29,8 @@ import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP_NONE
 import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP_OPTION
 import com.totocastaldi.android.gitpull.ui.TAG_REPO
 import com.totocastaldi.android.gitpull.ui.TAG_SAVE
-import com.totocastaldi.android.gitpull.ui.TAG_SYNC
 import com.totocastaldi.android.gitpull.ui.TAG_SYNC_ALL
+import com.totocastaldi.android.gitpull.ui.editTheRepo
 import java.io.File
 import java.text.Collator
 import java.util.UUID
@@ -136,7 +136,7 @@ class LaunchAfterSyncFlowTest {
         start()
         val label = requireNotNull(InstalledApps(context).label(SETTINGS))
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.editTheRepo()
         compose.onNodeWithTag(TAG_LAUNCH_APP).assert(hasText(context.getString(R.string.launch_app_none)))
         compose.onNodeWithTag(TAG_CHOOSE_LAUNCH_APP).performScrollTo().performClick()
         // The list is lazy: the option of Settings is composed only once it is scrolled into view.
@@ -149,7 +149,7 @@ class LaunchAfterSyncFlowTest {
         compose.onNodeWithTag(TAG_SAVE).performScrollTo().performClick()
         compose.waitUntil(5_000) { newRepository().list().single().launchPackage == SETTINGS }
 
-        compose.onNodeWithTag(TAG_REPO).performClick()
+        compose.editTheRepo()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(TAG_CHOOSE_LAUNCH_APP).performScrollTo().performClick()
         compose.waitUntil(10_000) {
@@ -166,7 +166,7 @@ class LaunchAfterSyncFlowTest {
         savedRepo(launchPackage = SETTINGS)
         start()
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_REPO).performClick()
         waitForSuccess()
 
         compose.waitUntil(10_000) { settingsResumed() }
@@ -189,7 +189,7 @@ class LaunchAfterSyncFlowTest {
         savedRepo(launchPackage = "com.totocastaldi.not.installed")
         start()
 
-        compose.onNodeWithTag(TAG_SYNC).performClick()
+        compose.onNodeWithTag(TAG_REPO).performClick()
         waitForSuccess()
 
         waitForText(context.getString(R.string.launch_app_failed, "notes"))

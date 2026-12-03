@@ -14,9 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,10 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,17 +35,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.PullStrategy
-import com.totocastaldi.android.gitpull.repo.RepoNames
 import com.totocastaldi.android.gitpull.repo.ValidationError
 
 /**
  * Form to add a repository (REQ-REPO-002) or to edit one (REQ-REPO-003): when editing, URL and folder are
- * read only and the token and the repository can be removed.
+ * read only and the token can be removed. The repository is removed from its row of the list (REQ-REPO-003).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddRepoScreen(form: AddRepoForm, token: TextFieldState, actions: AddRepoActions) {
-    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -80,41 +72,8 @@ fun AddRepoScreen(form: AddRepoForm, token: TextFieldState, actions: AddRepoActi
             Button(onClick = actions.onSave, enabled = !form.saving, modifier = Modifier.testTag(TAG_SAVE)) {
                 Text(stringResource(R.string.action_save))
             }
-            if (form.editing) {
-                OutlinedButton(
-                    onClick = { confirmRemove = true },
-                    enabled = !form.saving,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.testTag(TAG_REMOVE)
-                ) { Text(stringResource(R.string.action_remove)) }
-            }
         }
     }
-    if (confirmRemove) {
-        RemoveDialog(
-            name = form.name.ifBlank { RepoNames.fromUrl(form.url) },
-            onConfirm = {
-                confirmRemove = false
-                actions.onRemove()
-            },
-            onDismiss = { confirmRemove = false }
-        )
-    }
-}
-
-@Composable
-private fun RemoveDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.remove_title, name)) },
-        text = { Text(stringResource(R.string.remove_text)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag(TAG_CONFIRM_REMOVE)) {
-                Text(stringResource(R.string.action_remove))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
 }
 
 @Composable
@@ -238,5 +197,3 @@ const val TAG_SAVE = "save"
 const val TAG_ERROR = "error"
 const val TAG_NAME = "name"
 const val TAG_REMOVE_TOKEN = "removeToken"
-const val TAG_REMOVE = "remove"
-const val TAG_CONFIRM_REMOVE = "confirmRemove"
