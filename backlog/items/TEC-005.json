@@ -1,0 +1,27 @@
+{
+  "id": "TEC-005",
+  "title": "Pre-release dell'ultimo main aggiornata a ogni merge",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "TEC-003"
+  ],
+  "requirements": [
+    "REQ-NFR-006"
+  ],
+  "design_references": [
+    "design/configuration",
+    "process/git"
+  ],
+  "description": "Una pre-release unica su GitHub Releases contiene l'APK release firmato dell'ultimo main. Dopo ogni merge in main l'agente, sul PC dove sta la chiave, compila l'APK e lo sostituisce nella pre-release; niente CI, la chiave non esce dal PC.",
+  "acceptance_criteria": [
+    "Esiste su GitHub Releases una pre-release unica, marcata come pre-release e mai come latest, con l'APK release firmato dell'ultimo main con nome che dice versione e commit",
+    "Una procedura documentata (README e design/configuration), eseguita dall'agente dopo ogni merge in main pushato, ricompila l'APK da main e sostituisce l'APK e il tag della pre-release con il commit di main; AGENTS.md la richiama tra le regole del progetto",
+    "La procedura fallisce con il motivo se la firma non è configurata o se main locale non coincide con il remoto, senza toccare la pre-release",
+    "Il titolo o le note della pre-release indicano versione in sviluppo e commit di main",
+    "L'APK della pre-release si installa sul Pixel come aggiornamento dell'app ufficiale v0.1.0 (verifica manuale con l'utente)"
+  ]
+}
