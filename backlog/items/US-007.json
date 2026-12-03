@@ -1,0 +1,30 @@
+{
+  "id": "US-007",
+  "title": "Avviare un'app dopo il sync di un repository",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-SYNC-004",
+    "REQ-REPO-002",
+    "REQ-REPO-003"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/integrations",
+    "design/security"
+  ],
+  "description": "Come utente, voglio che dopo il Sync riuscito di un repository si apra l'app con cui leggo quei file (per esempio l'app di note), così non devo cercarla a mano.",
+  "acceptance_criteria": [
+    "Nell'aggiunta e nella modifica di un repository l'utente sceglie l'app da avviare dopo il sync tra le app installate apribili dal launcher, la vede indicata con il suo nome e può toglierla; la scelta resta tra un avvio e l'altro e i file repos.json esistenti senza il campo si leggono come 'nessuna app'.",
+    "Dopo un Sync riuscito dalla riga del repository (clone, pull o 'già aggiornato') l'app scelta viene avviata; con un Sync fallito o senza app scelta nessuna app viene avviata.",
+    "'Aggiorna tutti' non avvia alcuna app, anche per i repository che ne hanno una scelta.",
+    "Se l'app scelta non è più installata, il Sync resta registrato come riuscito e compare un messaggio localizzato che spiega che l'avvio non è stato possibile.",
+    "La visibilità dei pacchetti usa una dichiarazione <queries> limitata alle activity del launcher, senza QUERY_ALL_PACKAGES, e il manifest non aggiunge permessi di rete.",
+    "Test unitari JVM coprono la decisione di avvio (riuscito/fallito, con/senza app, Sync singolo/Aggiorna tutti) e la lettura/scrittura del nuovo campo di configurazione; test strumentali o verifica sul Pixel 11 Pro coprono scelta e avvio reale di un'app."
+  ]
+}

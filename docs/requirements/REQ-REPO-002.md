@@ -8,6 +8,7 @@ L'utente aggiunge un repository indicando:
 - il branch da seguire (facoltativo: se vuoto si usa il branch predefinito del remoto);
 - la cartella locale, scelta dall'utente nello storage condiviso del dispositivo;
 - il token di accesso (facoltativo, per i repository privati);
-- la strategia di pull: `solo fast-forward` (predefinita) o `sovrascrivi con il remoto`.
+- la strategia di pull: `solo fast-forward` (predefinita) o `sovrascrivi con il remoto`;
+- l'app da avviare dopo un sync riuscito (facoltativa, REQ-SYNC-004).
 
 L'app rifiuta un URL non HTTPS e una cartella già usata da un altro repository dell'elenco, con un messaggio che spiega il motivo.
