@@ -93,6 +93,11 @@ android {
     }
 
     buildTypes {
+        // The debug app installs beside the official one (TEC-004): instrumented tests and manual checks never
+        // replace or uninstall the release app, which holds the user's configuration and tokens.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             // R8 with the consumer rules of :git for JGit (SPIKE-002); the app itself needs no rules.
             isMinifyEnabled = true
