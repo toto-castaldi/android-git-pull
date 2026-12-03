@@ -34,6 +34,7 @@ Le capacità già realizzate sono descritte dai requisiti `REQ-*`.
 - Cambio della cartella locale di un repository dalla modifica, senza toccare i file della cartella precedente (REQ-REPO-003).
 - Aggiunta di un repository dal pulsante con l'icona "+" in basso nell'elenco (REQ-REPO-002).
 - Schermata "Settings" aperta dal menù ⋮ dell'elenco, con la scelta della lingua dell'interfaccia tra predefinita di sistema, inglese e italiano (REQ-SET-001, REQ-NFR-002).
+- Icona dell'app di debug diversa da quella dell'app ufficiale, a colori e con le icone a tema (REQ-NFR-007).
 - APK release firmato pubblicato su GitHub Releases, con una pre-release dell'ultimo `main` aggiornata a ogni merge (REQ-NFR-006).
 - README di presentazione con logo, screenshot dell'app e link all'ultima release, alla pre-release in corso e al changelog.
 

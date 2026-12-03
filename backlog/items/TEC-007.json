@@ -1,0 +1,24 @@
+{
+  "id": "TEC-007",
+  "title": "Icona dell'app di debug diversa da quella ufficiale",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "module": "MOD-001",
+  "type": "Task",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-NFR-007"
+  ],
+  "design_references": [
+    "design/configuration"
+  ],
+  "description": "Sul Pixel l'app di debug ('Git Pull debug') convive con l'app ufficiale e oggi ha la stessa icona: la build debug usa un'icona adattiva propria, con lo stesso disegno in primo piano su uno sfondo di un altro colore della palette, così le due app si distinguono a colpo d'occhio nel launcher.",
+  "acceptance_criteria": [
+    "La build debug ha un'icona adattiva propria nel source set debug (sfondo di un altro colore della palette di REQ-NFR-007, per esempio ambra #FFA726 o corallo #FF7061, al posto di #1A1230), con primo piano e monocromatica che restano entro la zona sicura; la build release mantiene l'icona attuale, invariata.",
+    "La versione monocromatica dell'icona di debug si distingue da quella ufficiale con le icone a tema attive.",
+    "aapt2 sugli APK mostra icone diverse per debug e release; design/configuration (Icona dell'app, App di debug) descrive l'icona di debug.",
+    "Sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, le due icone si distinguono nel launcher a colori e con le icone a tema (verifica manuale con l'utente)."
+  ]
+}

@@ -8,6 +8,7 @@
     "2026-12-03: Aggiunta TEC-004 (app di debug installabile accanto all'app ufficiale), richiesta dall'utente per non perdere i dati dell'app ufficiale durante i test.",
     "2026-12-03: Aggiunta US-010 (cambiare la cartella locale di un repository dalla modifica, senza toccare i file della precedente), concordata con l'utente, dopo US-008.",
     "2026-12-03: Aggiunta US-011 (icona dell'app da avviare nella riga del repository), concordata con l'utente, dopo US-008.",
-    "2026-12-03: Aggiunta US-012: menù ⋮ con le impostazioni e scelta della lingua (inglese, italiano), concordata con l'utente."
+    "2026-12-03: Aggiunta US-012: menù ⋮ con le impostazioni e scelta della lingua (inglese, italiano), concordata con l'utente.",
+    "2026-12-03: Aggiunto l'item per l'icona dell'app di debug diversa da quella ufficiale (REQ-NFR-007), concordato con l'utente."
   ]
 }
