@@ -19,7 +19,7 @@ At the start of every session run `python3 .agents/tools/backlog.py status`, the
 
 - **Project language:** Italian
 - Project content (`docs/PROCESS.md` §2) is written in the project language.
-- User-facing messages of the app are in English, in localizable Android string resources, never hard-coded (`REQ-NFR-002`).
+- User-facing messages of the app are in English (default) and Italian, in localizable Android string resources, never hard-coded (`REQ-NFR-002`).
 - Code identifiers and code comments: English.
 
 ## 3. Scope

@@ -33,6 +33,7 @@ Le capacità già realizzate sono descritte dai requisiti `REQ-*`.
 - Icona dell'app da avviare dopo il sync nella riga del repository che ne ha una (REQ-REPO-001, REQ-SYNC-004).
 - Cambio della cartella locale di un repository dalla modifica, senza toccare i file della cartella precedente (REQ-REPO-003).
 - Aggiunta di un repository dal pulsante con l'icona "+" in basso nell'elenco (REQ-REPO-002).
+- Schermata "Settings" aperta dal menù ⋮ dell'elenco, con la scelta della lingua dell'interfaccia tra predefinita di sistema, inglese e italiano (REQ-SET-001, REQ-NFR-002).
 - APK release firmato pubblicato su GitHub Releases, con una pre-release dell'ultimo `main` aggiornata a ogni merge (REQ-NFR-006).
 - README di presentazione con logo, screenshot dell'app e link all'ultima release, alla pre-release in corso e al changelog.
 
@@ -54,4 +55,5 @@ Functional requirement IDs: `REQ-<AREA>-NNN`; non-functional: `REQ-NFR-NNN`. Are
 | ---- | ------- |
 | `REPO` | configurazione dei repository: elenco, aggiunta, modifica, rimozione |
 | `SYNC` | sincronizzazione con il remoto: clone, pull, aggiorna tutti |
+| `SET` | impostazioni dell'app: lingua dell'interfaccia e altre opzioni |
 | `NFR` | non-functional requirements |
