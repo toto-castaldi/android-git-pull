@@ -29,6 +29,7 @@
   "manual_checks": [
     "Scaricare l'APK della pre-release next (https://github.com/toto-castaldi/android-git-pull/releases/tag/next) sul Pixel e installarlo: deve installarsi come aggiornamento dell'app ufficiale v0.1.0, mantenendo repository e token"
   ],
+  "manual_check_result": "L'utente ha scaricato l'APK della pre-release next sul Pixel e l'ha installato come aggiornamento dell'app ufficiale v0.1.0, senza perdere repository e token",
   "changelog": "Added: pre-release next su GitHub con l'APK firmato dell'ultimo main, aggiornata a ogni merge",
   "closed_at": "2026-12-03"
 }
