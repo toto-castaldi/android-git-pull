@@ -7,7 +7,7 @@ The version can be closed only when, on the Pixel di riferimento with the APK re
 - "Aggiorna tutti" non avvia alcuna app;
 - dopo aver disinstallato l'app scelta, il "Sync" riesce e compare un messaggio che spiega che l'avvio non è stato possibile;
 - togliere l'app scelta dalla configurazione fa sì che il "Sync" non avvii più alcuna app;
-- toccare la riga di un repository avvia il suo Sync; scorrendo la riga verso sinistra compaiono le icone di modifica e rimozione: la prima apre la modifica, la seconda chiede conferma e rimuove il repository lasciando i file nella cartella;
+- la riga di un repository non ha un pulsante Sync e toccarla avvia il suo Sync; scorrendo la riga verso sinistra compaiono le icone di modifica e rimozione: la prima apre la modifica, la seconda chiede conferma e rimuove il repository lasciando i file nella cartella;
 - l'aggiunta di un repository si avvia dal pulsante con l'icona "+" in basso nell'elenco, senza testo;
 - un repository configurato con v0.1.0 si legge senza app scelta e si sincronizza come prima;
 - l'APK release si installa come aggiornamento di v0.1.0.
