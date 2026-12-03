@@ -28,7 +28,8 @@ import kotlinx.coroutines.withContext
  * "Update all" runs, [updatingAll] is true and [waiting] holds the ids still to be synchronized; [summary] is the
  * outcome of the last run, until it is shown. [launch] is the app to start after a successful Sync of a row, until
  * it is started (REQ-SYNC-004); [launchFailed] is the name of the repository whose app could not be started, until
- * the message is shown.
+ * the message is shown. [removeFailed] is the name of the repository that could not be removed, until the message is
+ * shown.
  */
 data class RepoListState(
     val loaded: Boolean = false,
@@ -38,13 +39,15 @@ data class RepoListState(
     val waiting: Set<String> = emptySet(),
     val summary: UpdateAllSummary? = null,
     val launch: LaunchRequest? = null,
-    val launchFailed: String? = null
+    val launchFailed: String? = null,
+    val removeFailed: String? = null
 )
 
 /** A one-time message of the list, forgotten once it is shown. */
 enum class ShownMessage {
     UPDATE_ALL_SUMMARY,
-    LAUNCH_FAILED
+    LAUNCH_FAILED,
+    REMOVE_FAILED
 }
 
 /** The app [packageName] to start after the Sync of the repository [repoName] (REQ-SYNC-004). */
@@ -104,8 +107,17 @@ class RepoViewModel(
     /** Deletes the token of the repository [id]. */
     fun removeToken(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.removeToken(id) }
 
-    /** Removes the repository [id] from the list, leaving the files of its folder as they are. */
-    fun remove(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.remove(id) }
+    /**
+     * Removes the repository [id] from the list, leaving the files of its folder as they are; if it cannot be removed,
+     * [RepoListState.removeFailed] names it.
+     */
+    fun remove(id: String, onDone: (Boolean) -> Unit = {}) {
+        val name = mutableState.value.repos.firstOrNull { it.id == id }?.name
+        change({ removed ->
+            if (!removed) mutableState.update { it.copy(removeFailed = name) }
+            onDone(removed)
+        }) { repository.remove(id) }
+    }
 
     /**
      * Starts the Sync action of the repository [id], a clone or a pull (REQ-SYNC-001, REQ-SYNC-002): nothing
@@ -159,11 +171,15 @@ class RepoViewModel(
         }
     }
 
-    /** Forgets the summary of "Update all" or the failed start of an app once [message] is shown. */
+    /**
+     * Forgets the summary of "Update all", the failed start of an app or the failed removal once [message]
+     * is shown.
+     */
     fun messageShown(message: ShownMessage) = mutableState.update {
         when (message) {
             ShownMessage.UPDATE_ALL_SUMMARY -> it.copy(summary = null)
             ShownMessage.LAUNCH_FAILED -> it.copy(launchFailed = null)
+            ShownMessage.REMOVE_FAILED -> it.copy(removeFailed = null)
         }
     }
 

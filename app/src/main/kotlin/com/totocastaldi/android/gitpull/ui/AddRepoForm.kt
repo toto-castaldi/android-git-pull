@@ -32,8 +32,7 @@ class AddRepoActions(
     val onChooseFolder: () -> Unit,
     val onSave: () -> Unit,
     val onBack: () -> Unit,
-    val onRemoveToken: () -> Unit = {},
-    val onRemove: () -> Unit = {}
+    val onRemoveToken: () -> Unit = {}
 )
 
 /** The edit form of [repo], with the name shown in the list. */

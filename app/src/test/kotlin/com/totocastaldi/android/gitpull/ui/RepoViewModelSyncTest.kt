@@ -11,6 +11,7 @@ import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.repo.TokenStore
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,10 +35,12 @@ import org.junit.Test
 class RepoViewModelSyncTest {
     private class MemoryPersistence : RepoPersistence {
         var saved: List<RepoConfig> = emptyList()
+        var failSave = false
 
         override fun load() = saved
 
         override fun save(repos: List<RepoConfig>) {
+            if (failSave) throw IOException("disk full")
             saved = repos
         }
     }
@@ -117,6 +120,21 @@ class RepoViewModelSyncTest {
 
         assertEquals(1, syncer.calls.size)
         assertEquals(SyncResult.Failure(NOW, FailureReason.NETWORK), model.state.value.repos.single().lastSync)
+    }
+
+    @Test
+    fun aFailedRemovalKeepsTheRepositoryAndNamesItUntilTheMessageIsShown() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git", token = "tok")
+        val model = model()
+        persistence.failSave = true
+
+        model.remove(repo.id)
+        advanceUntilIdle()
+
+        assertEquals(listOf(repo.id), model.state.value.repos.map { it.id })
+        assertEquals("notes", model.state.value.removeFailed)
+        model.messageShown(ShownMessage.REMOVE_FAILED)
+        assertEquals(null, model.state.value.removeFailed)
     }
 
     @Test

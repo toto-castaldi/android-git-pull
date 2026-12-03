@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-008-azioni-riga-tocco-sync-scorrimento",
   "dependencies": [
     "US-007"
@@ -28,5 +28,8 @@
     "L'icona Modifica apre il modulo di modifica del repository; il modulo non contiene più l'azione di rimozione.",
     "L'icona Rimuovi mostra la conferma; confermando il repository esce dall'elenco e il suo token è cancellato, senza toccare i file della cartella; annullando non cambia nulla.",
     "Test strumentali Compose coprono tocco (Sync avviato), assenza del pulsante Sync, scorrimento (icone visibili), Modifica e Rimuovi con conferma e annullamento; il comportamento è verificato sul Pixel 11 Pro."
-  ]
+  ],
+  "outcome": "Riga dell'elenco senza pulsante Sync: il tocco avvia il Sync (ignorato con un Sync della riga in corso o durante Update all; stato e esito restano nella riga); lo scorrimento a sinistra (AnchoredDraggable) mostra le icone Modifica e Rimuovi (vector drawable, contentDescription localizzate, anche come azioni di accessibilità), una riga aperta alla volta; tocco su una riga o sull'elenco con icone visibili le chiude soltanto, scorrere l'elenco o avviare Update all le chiude. Modifica apre il modulo, che non ha più Rimuovi; Rimuovi chiede conferma nell'elenco (Annulla non cambia nulla) e un fallimento è segnalato con uno snackbar. Test: RepoRowActionsTest (9 test: tocco=Sync, nessun pulsante Sync, tocco durante Sync, scorrimento e ritorno, tocco su riga aperta/altra riga, una riga alla volta, Modifica, Rimuovi con annulla e conferma, Update all), SyncFlowTest/EditRemoveRepoFlowTest/LaunchAfterSyncFlowTest/RepoListLayoutTest aggiornati, RepoViewModelSyncTest per la rimozione fallita; connectedDebugAndroidTest 43/43 verdi sul Pixel 11 Pro. Verifica manuale sul Pixel con l'app di debug: tocco su Hello-World (https://github.com/octocat/Hello-World.git) mostra Syncing… e clona via HTTPS, scorrimento mostra le icone, tocco sulla riga aperta le chiude senza Sync, Rimuovi→conferma toglie la riga lasciando .git e README nella cartella; logcat senza token né URL con credenziali. Nessuna nuova dipendenza (icone Material Apache-2.0 come vector drawable).",
+  "changelog": "Changed: toccare la riga di un repository avvia il Sync; scorrendola a sinistra compaiono le icone Modifica e Rimuovi",
+  "closed_at": "2026-12-03"
 }
