@@ -1,12 +1,46 @@
-# android-git-pull
+<p align="center">
+  <img src="docs/images/logo.svg" alt="Logo di Git Pull" width="128">
+</p>
 
-App Android nativa e open source (Apache-2.0) che tiene aggiornata sul telefono una copia locale di alcuni repository git. Per ogni repository si indicano l'URL HTTPS, un token facoltativo per i repository privati, la cartella dello storage condiviso in cui tenere i file e la strategia di pull (`solo fast-forward` o `sovrascrivi con il remoto`). L'app clona e aggiorna i repository con un tocco, singolarmente o tutti insieme, e i file restano leggibili da altre app (editor, app di note).
+<h1 align="center">android-git-pull</h1>
 
-L'app legge soltanto dal remoto: niente commit né push. Non usa account, server intermedi o telemetria.
+<p align="center">
+  <strong>I tuoi repository git sul telefono, aggiornati con un tocco.</strong><br>
+  App Android nativa e open source che clona e aggiorna repository HTTPS in cartelle leggibili da editor e app di note.
+</p>
+
+<p align="center">
+  <a href="https://github.com/toto-castaldi/android-git-pull/releases/latest"><img src="https://img.shields.io/github/v/release/toto-castaldi/android-git-pull?label=ultima%20release&color=9C68D4" alt="Ultima release"></a>
+  <a href="https://github.com/toto-castaldi/android-git-pull/releases/tag/next"><img src="https://img.shields.io/badge/in%20sviluppo-pre--release%20di%20main-FFA726" alt="Pre-release in corso"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-per%20versione-FF7061" alt="Changelog"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-Apache--2.0-282828" alt="Licenza Apache-2.0"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/screenshot-list.png" alt="Elenco dei repository dopo Update all" width="240">
+  &nbsp;
+  <img src="docs/images/screenshot-add.png" alt="Aggiunta di un repository" width="240">
+  &nbsp;
+  <img src="docs/images/screenshot-edit.png" alt="Modifica di un repository" width="240">
+</p>
+
+## Download
+
+- **[Ultima release](https://github.com/toto-castaldi/android-git-pull/releases/latest):** l'APK firmato dell'ultima versione rilasciata.
+- **[Pre-release in corso](https://github.com/toto-castaldi/android-git-pull/releases/tag/next):** l'APK dell'ultimo `main`, aggiornato a ogni merge; si installa come aggiornamento della release.
+- **[Changelog](CHANGELOG.md):** le modifiche di ogni versione.
+
+Scaricato l'APK sul telefono, aprirlo e consentire l'installazione da quella sorgente; al primo avvio l'app chiede il permesso "Accesso a tutti i file", necessario per lavorare nelle cartelle dello storage condiviso.
+
+## Cosa fa
+
+Per ogni repository si indicano l'URL HTTPS, un token facoltativo per i repository privati, la cartella dello storage condiviso in cui tenere i file e la strategia di pull (`solo fast-forward` o `sovrascrivi con il remoto`). L'app clona e aggiorna i repository con un tocco, singolarmente o tutti insieme, e i file restano leggibili da altre app (editor, app di note).
+
+L'app legge soltanto dal remoto: niente commit né push. Non usa account, server intermedi o telemetria. Licenza Apache-2.0.
 
 ## Stato
 
-In sviluppo verso la v0.1.0: l'app mostra l'elenco dei repository, permette di aggiungerne, modificarne e rimuoverne (URL HTTPS, branch, cartella, token cifrato, strategia di pull) e, per ogni repository, di scegliere un'app da aprire dopo un "Sync" riuscito della sua riga (per esempio l'app di note); con il pulsante "Sync" della sua riga clona un repository nella sua cartella, che deve essere vuota, e poi lo aggiorna dal remoto secondo la sua strategia di pull, senza mai cambiare branch; "Update all" nella barra in alto aggiorna tutti i repository uno alla volta e al termine mostra quanti sono riusciti e quanti falliti. Al primo avvio l'app chiede il permesso "Accesso a tutti i file", necessario per lavorare nelle cartelle dello storage condiviso. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
+Rilasciata la v0.1.0, in sviluppo la v0.2.0. L'app mostra l'elenco dei repository, permette di aggiungerne, modificarne e rimuoverne (URL HTTPS, branch, cartella, token cifrato, strategia di pull) e, per ogni repository, di scegliere un'app da aprire dopo un "Sync" riuscito della sua riga (per esempio l'app di note); con il pulsante "Sync" della sua riga clona un repository nella sua cartella, che deve essere vuota, e poi lo aggiorna dal remoto secondo la sua strategia di pull, senza mai cambiare branch; "Update all" nella barra in alto aggiorna tutti i repository uno alla volta e al termine mostra quanti sono riusciti e quanti falliti. Lo stato aggiornato si legge con `python3 .agents/tools/backlog.py status`.
 
 ## Prerequisiti
 

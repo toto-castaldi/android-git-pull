@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-006-readme-presentazione",
   "dependencies": [
     "TEC-005"
@@ -20,5 +20,8 @@
     "Il README mostra alcuni screenshot dell'app (almeno elenco dei repository e modifica di un repository) presi dall'app di debug sul Pixel, senza token, URL privati o dati personali visibili",
     "Il README ha un link all'ultima release taggata che resta valido a ogni nuova release (releases/latest), uno alla pre-release in corso e uno a CHANGELOG.md, organizzato per versione",
     "La sezione Stato del README descrive lo stato attuale senza riferimenti superati alla v0.1.0 in sviluppo"
-  ]
+  ],
+  "outcome": "Inizio del README riscritto: logo (docs/images/logo.svg, ricavato dai vector dell'icona adattiva REQ-NFR-007, zona sicura con angoli arrotondati), titolo e tagline, badge con link a releases/latest (badge shields.io dell'ultima release, che esclude le pre-release: mostra v0.1.0), alla pre-release next, a CHANGELOG.md e alla licenza; tre screenshot (elenco dopo Update all con l'esito, aggiunta e modifica di un repository) presi dall'app di debug sul Pixel con repository pubblici di demo in /sdcard/GitPullDemo, demo mode della barra di stato, barra di stato e navigazione tagliate, 360 px di larghezza; nessun token, URL privato o dato personale visibile. Nuove sezioni Download (ultima release, pre-release in corso, changelog, installazione) e Cosa fa; Stato aggiornato (v0.1.0 rilasciata, v0.2.0 in sviluppo). Badge verificati (HTTP 200), gate OK, logcat senza token né URL con credenziali.",
+  "changelog": "Changed: README con logo, screenshot e link all'ultima release, alla pre-release in corso e al changelog",
+  "closed_at": "2026-12-03"
 }

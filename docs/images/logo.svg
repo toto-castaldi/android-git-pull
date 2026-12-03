@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="21 21 66 66">
+  <!-- App logo for the README: the adaptive launcher icon (ic_launcher_background and
+       ic_launcher_foreground, REQ-NFR-007) cropped to its 66dp safe zone with rounded corners. -->
+  <rect x="21" y="21" width="66" height="66" rx="15" fill="#1A1230"/>
+  <path d="M54,32 L76,54 L54,76 L32,54 Z" fill="#9C68D4" stroke="#9C68D4" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M50,63 L50,45 M50,57 C50,52 55,49 61,49" fill="none" stroke="#F5F3FF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="50" cy="63" r="3.5" fill="#F5F3FF"/>
+  <circle cx="50" cy="45" r="3.5" fill="#FFA726"/>
+  <circle cx="61" cy="49" r="3.5" fill="#FF7061"/>
+  <path d="M27.69,44.42 A28,28 0 0,1 79.38,42.17" fill="none" stroke="#FFA726" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M81.49,46.7 L82.58,39.57 L75.33,42.95 Z" fill="#FFA726"/>
+  <path d="M80.31,63.58 A28,28 0 0,1 28.62,65.83" fill="none" stroke="#FF7061" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M26.51,61.3 L25.42,68.43 L32.67,65.05 Z" fill="#FF7061"/>
+</svg>
