@@ -32,6 +32,7 @@
   "manual_checks": [
     "Sul Pixel 11 Pro con l'APK di questa branch: in modifica di un repository 'Choose app' mostra 'None' e le app del launcher con icona e nome in ordine alfabetico; scelta l'app di note e salvato, il Sync della riga riuscito la apre; 'Update all' non apre nulla; con un'app poi disinstallata il Sync resta riuscito e compare lo snackbar; 'None' toglie la scelta"
   ],
+  "manual_check_result": "L'utente ha provato sul Pixel 11 Pro la build debug della branch (7e434d9): 'Choose app' mostra 'None' e le app del launcher con icona e nome in ordine alfabetico; l'app scelta e salvata si apre dopo il Sync riuscito della riga; 'Update all' non apre nulla; con l'app disinstallata il Sync resta riuscito e compare lo snackbar; 'None' toglie la scelta. Esito: tutto ok.",
   "changelog": "Added: per ogni repository si può scegliere un'app da aprire dopo un Sync riuscito della sua riga",
   "closed_at": "2026-12-03"
 }
