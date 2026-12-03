@@ -59,7 +59,10 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkR
 
 // versionName is the backlog version in the version catalog; versionCode is derived from it as
 // major * 10000 + minor * 100 + patch, so every release installs as an update of the previous one.
+// The Gradle property gitpull.versionNameSuffix (e.g. "+main.abc1234") only marks the pre-release of
+// main; versionCode is unchanged, so the pre-release still installs over the last release.
 val appVersion = libs.versions.app.version.get()
+val appVersionNameSuffix = providers.gradleProperty("gitpull.versionNameSuffix").orNull.orEmpty()
 val appVersionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch
 }
@@ -77,7 +80,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = appVersionCode
-        versionName = appVersion
+        versionName = appVersion + appVersionNameSuffix
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

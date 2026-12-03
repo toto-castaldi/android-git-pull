@@ -72,6 +72,16 @@ L'APK release è firmato sempre con la stessa chiave, così ogni versione si ins
 
    Le note sono la sezione della versione in `CHANGELOG.md`.
 
+### Pre-release dell'ultimo `main`
+
+La release [`next`](https://github.com/toto-castaldi/android-git-pull/releases/tag/next), marcata come pre-release, contiene l'APK release firmato dell'ultimo `main`, con versione `<versione>+main.<commit>`, e si installa come aggiornamento dell'app ufficiale. Dopo ogni merge in `main` pushato, dal PC con la chiave configurata:
+
+```bash
+scripts/publish-prerelease.sh
+```
+
+Lo script compila `origin/main` in un worktree temporaneo, sposta il tag `next` su quel commit e sostituisce APK, titolo e note (le modifiche della versione in corso). Se `main` locale non coincide con `origin/main` o la build fallisce, si ferma senza toccare la pre-release.
+
 ## Documentazione
 
 - Requisiti: [`docs/requirements/`](docs/requirements/)
