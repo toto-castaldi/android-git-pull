@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "task/TEC-005-pre-release-main",
   "dependencies": [
     "TEC-003"
   ],
@@ -23,5 +24,12 @@
     "La procedura fallisce con il motivo se la firma non è configurata o se main locale non coincide con il remoto, senza toccare la pre-release",
     "Il titolo o le note della pre-release indicano versione in sviluppo e commit di main",
     "L'APK della pre-release si installa sul Pixel come aggiornamento dell'app ufficiale v0.1.0 (verifica manuale con l'utente)"
-  ]
+  ],
+  "outcome": "scripts/publish-prerelease.sh pubblica la pre-release GitHub 'next' (pre-release, mai latest) con l'APK release firmato di origin/main, compilato in un worktree temporaneo con la nuova proprietà Gradle gitpull.versionNameSuffix=+main.<sha> (solo versionName, versionCode invariato; verificato con aapt2: 0.1.0+main.test, code 100). Sposta il tag next sul commit e sostituisce titolo ('In sviluppo: v0.2.0 (main <sha>)'), note (commit e backlog changelog della versione aperta) e APK android-git-pull-<versione>+main.<sha>.apk. Verificato su GitHub: creazione e aggiornamento (eseguito tre volte su main 6c5588d), releases/latest resta v0.1.0. Errori verificati senza toccare tag e release: main locale diverso da origin/main (clone con commit locale) e firma non configurata (gitpull.signing inesistente, motivo di Gradle mostrato). Documentato in README, design/configuration e AGENTS.md §6 (eseguire lo script dopo ogni merge in main). Gate OK.",
+  "manual_checks": [
+    "Scaricare l'APK della pre-release next (https://github.com/toto-castaldi/android-git-pull/releases/tag/next) sul Pixel e installarlo: deve installarsi come aggiornamento dell'app ufficiale v0.1.0, mantenendo repository e token"
+  ],
+  "manual_check_result": "L'utente ha scaricato l'APK della pre-release next sul Pixel e l'ha installato come aggiornamento dell'app ufficiale v0.1.0, senza perdere repository e token",
+  "changelog": "Added: pre-release next su GitHub con l'APK firmato dell'ultimo main, aggiornata a ogni merge",
+  "closed_at": "2026-12-03"
 }
