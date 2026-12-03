@@ -5,11 +5,13 @@ import android.content.pm.PackageManager
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.totocastaldi.android.gitpull.repo.GitRepoSyncer
@@ -22,6 +24,7 @@ import com.totocastaldi.android.gitpull.ui.InstalledApps
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.TAG_CHOOSE_LAUNCH_APP
 import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP
+import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP_LIST
 import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP_NONE
 import com.totocastaldi.android.gitpull.ui.TAG_LAUNCH_APP_OPTION
 import com.totocastaldi.android.gitpull.ui.TAG_REPO
@@ -136,10 +139,12 @@ class LaunchAfterSyncFlowTest {
         compose.onNodeWithTag(TAG_REPO).performClick()
         compose.onNodeWithTag(TAG_LAUNCH_APP).assert(hasText(context.getString(R.string.launch_app_none)))
         compose.onNodeWithTag(TAG_CHOOSE_LAUNCH_APP).performScrollTo().performClick()
+        // The list is lazy: the option of Settings is composed only once it is scrolled into view.
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasTestTag(TAG_LAUNCH_APP_LIST)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag(TAG_LAUNCH_APP_OPTION + SETTINGS).performScrollTo().performClick()
+        compose.onNodeWithTag(TAG_LAUNCH_APP_LIST).performScrollToNode(hasTestTag(TAG_LAUNCH_APP_OPTION + SETTINGS))
+        compose.onNodeWithTag(TAG_LAUNCH_APP_OPTION + SETTINGS).assert(hasText(label)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(TAG_SAVE).performScrollTo().performClick()
         compose.waitUntil(5_000) { newRepository().list().single().launchPackage == SETTINGS }

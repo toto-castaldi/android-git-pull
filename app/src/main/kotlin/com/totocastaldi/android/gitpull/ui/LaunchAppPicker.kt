@@ -121,7 +121,11 @@ private fun LaunchAppDialog(
                     CircularProgressIndicator()
                 }
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = DIALOG_LIST_HEIGHT).selectableGroup()) {
+                LazyColumn(
+                    modifier = Modifier.heightIn(
+                        max = DIALOG_LIST_HEIGHT
+                    ).selectableGroup().testTag(TAG_LAUNCH_APP_LIST)
+                ) {
                     item {
                         AppOption(
                             null,
@@ -180,5 +184,6 @@ private val DIALOG_LIST_HEIGHT = 400.dp
 const val TAG_LAUNCH_APP = "launchApp"
 const val TAG_CHOOSE_LAUNCH_APP = "chooseLaunchApp"
 const val TAG_LAUNCH_APP_DIALOG = "launchAppDialog"
+const val TAG_LAUNCH_APP_LIST = "launchAppList"
 const val TAG_LAUNCH_APP_NONE = "launchAppNone"
 const val TAG_LAUNCH_APP_OPTION = "launchAppOption:"
