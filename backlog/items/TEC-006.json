@@ -1,0 +1,23 @@
+{
+  "id": "TEC-006",
+  "title": "README di presentazione con logo, screenshot e link alle release",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "TEC-005"
+  ],
+  "requirements": [
+    "REQ-NFR-006",
+    "REQ-NFR-007"
+  ],
+  "description": "L'inizio del README presenta l'app in modo accattivante: logo, screenshot presi dall'app di debug sul Pixel, link all'ultima release, alla pre-release in corso e al changelog per versione.",
+  "acceptance_criteria": [
+    "In cima al README c'è il logo dell'app, ricavato dall'icona del launcher (REQ-NFR-007) e salvato come immagine nel repository",
+    "Il README mostra alcuni screenshot dell'app (almeno elenco dei repository e modifica di un repository) presi dall'app di debug sul Pixel, senza token, URL privati o dati personali visibili",
+    "Il README ha un link all'ultima release taggata che resta valido a ogni nuova release (releases/latest), uno alla pre-release in corso e uno a CHANGELOG.md, organizzato per versione",
+    "La sezione Stato del README descrive lo stato attuale senza riferimenti superati alla v0.1.0 in sviluppo"
+  ]
+}
