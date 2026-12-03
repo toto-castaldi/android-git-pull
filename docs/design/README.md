@@ -23,4 +23,4 @@ Add a topic by copying `_TEMPLATE.md` to `<topic>.md` (lowercase kebab-case); sp
 
 Decisions still to be closed and the backlog items that will close them:
 
-- Come elencare e identificare l'app da avviare dopo il sync (visibilità dei pacchetti con `<queries>` sulle activity del launcher, campo salvato nella configurazione, comportamento se l'app non è installata): US-007.
+Nessuna.

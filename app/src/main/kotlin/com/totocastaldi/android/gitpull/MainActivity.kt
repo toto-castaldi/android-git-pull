@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -43,6 +45,8 @@ import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
 import com.totocastaldi.android.gitpull.ui.AddRepoScreen
+import com.totocastaldi.android.gitpull.ui.InstalledApps
+import com.totocastaldi.android.gitpull.ui.LaunchRequest
 import com.totocastaldi.android.gitpull.ui.RepoListActions
 import com.totocastaldi.android.gitpull.ui.RepoListScreen
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
@@ -82,6 +86,8 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     val token = remember { TextFieldState() }
     var hasAccess by remember { mutableStateOf(Environment.isExternalStorageManager()) }
     var askAccess by rememberSaveable { mutableStateOf(!Environment.isExternalStorageManager()) }
+
+    LaunchRequestedApp(state.launch, model::launchHandled)
 
     // At start and when coming back from the settings (ADR-001).
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -129,13 +135,22 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                 // The operation starts only with all files access (ADR-001).
                 onSync = { repo -> if (requireAccess()) model.sync(repo.id) },
                 onSyncAll = { if (requireAccess()) model.syncAll() },
-                onSummaryShown = model::summaryShown
+                onMessageShown = model::messageShown
             )
         )
     }
 
     if (askAccess && !hasAccess) {
         AllFilesAccessDialog(onOpenAccessSettings, onClose = { askAccess = false })
+    }
+}
+
+/** Starts the app requested after a successful Sync of a row (REQ-SYNC-004) and tells whether it started. */
+@Composable
+private fun LaunchRequestedApp(launch: LaunchRequest?, onHandled: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(launch) {
+        if (launch != null) onHandled(InstalledApps(context).start(launch.packageName))
     }
 }
 
@@ -156,7 +171,15 @@ private fun addActions(
             if (requireAccess()) {
                 val saving = form.value.copy(saving = true, error = null)
                 form.value = saving
-                model.add(NewRepo(saving.url, saving.branch, saving.folder, token.text.toString(), saving.strategy)) {
+                val new = NewRepo(
+                    saving.url,
+                    saving.branch,
+                    saving.folder,
+                    token.text.toString(),
+                    saving.strategy,
+                    saving.launchPackage
+                )
+                model.add(new) {
                     form.value = form.value.after(it)
                     if (it is SaveOutcome.Done && it.result is AddResult.Added) {
                         token.clearText()
@@ -179,7 +202,9 @@ private fun editActions(model: RepoViewModel, host: FormHost): AddRepoActions = 
         onSave = {
             update { it.copy(saving = true, error = null) }
             val edited = form.value
-            model.update(id, RepoEdit(edited.name, edited.branch, token.text.toString(), edited.strategy)) { saved ->
+            val edit =
+                RepoEdit(edited.name, edited.branch, token.text.toString(), edited.strategy, edited.launchPackage)
+            model.update(id, edit) { saved ->
                 if (saved) {
                     token.clearText()
                     onClose()

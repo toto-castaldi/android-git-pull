@@ -284,4 +284,28 @@ class RepoRepositoryTest {
         assertEquals("tok", repository.token(withToken))
         assertNull(repository.token(without))
     }
+
+    @Test
+    fun theAppToLaunchIsSavedOnAddChangedAndRemovedOnEdit() {
+        val added = repository.add(NewRepo("https://h/notes.git", "", "/f/notes", "", launchPackage = " com.notes "))
+        val repo = (added as AddResult.Added).repo
+        assertEquals("com.notes", reloaded().launchPackage)
+
+        repository.update(repo.id, RepoEdit("", "", "", repo.strategy, "com.other"))
+        assertEquals("com.other", reloaded().launchPackage)
+
+        val removed = repository.update(repo.id, RepoEdit("", "", "", repo.strategy, null))
+        assertNull(removed.launchPackage)
+        assertNull(reloaded().launchPackage)
+    }
+
+    @Test
+    fun changingTheAppToLaunchKeepsTheLastSynchronization() {
+        val repo = added()
+        repository.recordSync(repo.id, "main", SyncResult.Success(1L, false))
+
+        val updated = repository.update(repo.id, RepoEdit("", "main", "", repo.strategy, "com.notes"))
+
+        assertEquals(SyncResult.Success(1L, false), updated.lastSync)
+    }
 }

@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-007-avviare-app-dopo-sync",
   "dependencies": [],
   "requirements": [
     "REQ-SYNC-004",
@@ -26,5 +27,12 @@
     "Se l'app scelta non è più installata, il Sync resta registrato come riuscito e compare un messaggio localizzato che spiega che l'avvio non è stato possibile.",
     "La visibilità dei pacchetti usa una dichiarazione <queries> limitata alle activity del launcher, senza QUERY_ALL_PACKAGES, e il manifest non aggiunge permessi di rete.",
     "Test unitari JVM coprono la decisione di avvio (riuscito/fallito, con/senza app, Sync singolo/Aggiorna tutti) e la lettura/scrittura del nuovo campo di configurazione; test strumentali o verifica sul Pixel 11 Pro coprono scelta e avvio reale di un'app."
-  ]
+  ],
+  "outcome": "Campo 'Launch after sync' nel modulo di aggiunta e modifica: dialogo con 'None' e le app del launcher (icona e nome, ordine alfabetico, senza l'app stessa); nome del pacchetto salvato come launchApp in repos.json (campo assente = nessuna app). Dopo un Sync riuscito della riga (clone, pull, già aggiornato) l'app scelta parte con getLaunchIntentForPackage; Sync fallito, nessuna app e Update all non avviano nulla; app non avviabile: sync resta riuscito e snackbar localizzato. Manifest: <queries> solo MAIN/LAUNCHER, nessun permesso nuovo (manifest unito e test). Test JVM: LaunchAfterSyncTest, LaunchableAppsTest, RepoConfigCodecTest, RepoRepositoryTest, RepoViewModelSyncTest; gate verde. Sul Pixel 11 Pro connectedDebugAndroidTest: 34/34 test passano, LaunchAfterSyncFlowTest (5 test: elenco ordinato senza QUERY_ALL_PACKAGES, scelta e rimozione dell'app nel modulo, avvio reale di Impostazioni dopo un clone JGit reale, Update all senza avvio, snackbar con app non installata) passa in 2 esecuzioni; il test della scelta ora scorre la lista lazy del dialogo fino all'opzione. Logcat senza token né URL con credenziali. Nessuna nuova dipendenza.",
+  "manual_checks": [
+    "Sul Pixel 11 Pro con l'APK di questa branch: in modifica di un repository 'Choose app' mostra 'None' e le app del launcher con icona e nome in ordine alfabetico; scelta l'app di note e salvato, il Sync della riga riuscito la apre; 'Update all' non apre nulla; con un'app poi disinstallata il Sync resta riuscito e compare lo snackbar; 'None' toglie la scelta"
+  ],
+  "manual_check_result": "L'utente ha provato sul Pixel 11 Pro la build debug della branch (7e434d9): 'Choose app' mostra 'None' e le app del launcher con icona e nome in ordine alfabetico; l'app scelta e salvata si apre dopo il Sync riuscito della riga; 'Update all' non apre nulla; con l'app disinstallata il Sync resta riuscito e compare lo snackbar; 'None' toglie la scelta. Esito: tutto ok.",
+  "changelog": "Added: per ogni repository si può scegliere un'app da aprire dopo un Sync riuscito della sua riga",
+  "closed_at": "2026-12-03"
 }

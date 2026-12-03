@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.totocastaldi.android.gitpull.git.GitFailure
 import com.totocastaldi.android.gitpull.git.GitResult
 import com.totocastaldi.android.gitpull.repo.AddResult
+import com.totocastaldi.android.gitpull.repo.LaunchAfterSync
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
+import com.totocastaldi.android.gitpull.repo.SyncTrigger
 import com.totocastaldi.android.gitpull.repo.toSyncResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,7 +26,9 @@ import kotlinx.coroutines.withContext
 /**
  * State of the repository list; [syncing] holds the ids of the repositories whose operation is running. While
  * "Update all" runs, [updatingAll] is true and [waiting] holds the ids still to be synchronized; [summary] is the
- * outcome of the last run, until it is shown.
+ * outcome of the last run, until it is shown. [launch] is the app to start after a successful Sync of a row, until
+ * it is started (REQ-SYNC-004); [launchFailed] is the name of the repository whose app could not be started, until
+ * the message is shown.
  */
 data class RepoListState(
     val loaded: Boolean = false,
@@ -32,8 +36,19 @@ data class RepoListState(
     val syncing: Set<String> = emptySet(),
     val updatingAll: Boolean = false,
     val waiting: Set<String> = emptySet(),
-    val summary: UpdateAllSummary? = null
+    val summary: UpdateAllSummary? = null,
+    val launch: LaunchRequest? = null,
+    val launchFailed: String? = null
 )
+
+/** A one-time message of the list, forgotten once it is shown. */
+enum class ShownMessage {
+    UPDATE_ALL_SUMMARY,
+    LAUNCH_FAILED
+}
+
+/** The app [packageName] to start after the Sync of the repository [repoName] (REQ-SYNC-004). */
+data class LaunchRequest(val packageName: String, val repoName: String)
 
 /** How many repositories "Update all" synchronized and how many failed (REQ-SYNC-003). */
 data class UpdateAllSummary(val succeeded: Int, val failed: Int)
@@ -95,20 +110,37 @@ class RepoViewModel(
     /**
      * Starts the Sync action of the repository [id], a clone or a pull (REQ-SYNC-001, REQ-SYNC-002): nothing
      * happens if it is already running for that repository (docs/design/invariants.md). At the end the outcome is
-     * recorded with its time.
+     * recorded with its time; after a success the app chosen for the repository, if any, is requested in
+     * [RepoListState.launch] (REQ-SYNC-004).
      */
     fun sync(id: String) {
         val current = mutableState.value
         if (current.updatingAll || id in current.syncing) return
         val repo = current.repos.firstOrNull { it.id == id } ?: return
         mutableState.update { it.copy(syncing = it.syncing + id) }
-        viewModelScope.launch { syncAndRecord(repo) }
+        viewModelScope.launch {
+            val result = syncAndRecord(repo)
+            // The configuration as it is now: the app may have been changed or the repository removed meanwhile.
+            val latest = mutableState.value.repos.firstOrNull { it.id == id } ?: return@launch
+            LaunchAfterSync.packageToLaunch(latest, result, SyncTrigger.ROW)?.let { pkg ->
+                mutableState.update { it.copy(launch = LaunchRequest(pkg, latest.name)) }
+            }
+        }
+    }
+
+    /**
+     * The requested app has been handled: if it could not be started ([started] false), [RepoListState.launchFailed]
+     * names its repository; the outcome of the Sync stays as recorded.
+     */
+    fun launchHandled(started: Boolean) = mutableState.update {
+        it.copy(launch = null, launchFailed = if (started) it.launchFailed else it.launch?.repoName)
     }
 
     /**
      * Starts "Update all" (REQ-SYNC-003): every repository of the list, one at a time in the order of the list, is
      * cloned or pulled as by its Sync action; a failure does not stop the others. Nothing happens if an operation is
-     * already running. At the end [RepoListState.summary] counts the successes and the failures.
+     * already running. At the end [RepoListState.summary] counts the successes and the failures. No app is started
+     * (REQ-SYNC-004).
      */
     fun syncAll() {
         val current = mutableState.value
@@ -127,11 +159,24 @@ class RepoViewModel(
         }
     }
 
-    /** Forgets the summary of "Update all" once it is shown. */
-    fun summaryShown() = mutableState.update { it.copy(summary = null) }
+    /** Forgets the summary of "Update all" or the failed start of an app once [message] is shown. */
+    fun messageShown(message: ShownMessage) = mutableState.update {
+        when (message) {
+            ShownMessage.UPDATE_ALL_SUMMARY -> it.copy(summary = null)
+            ShownMessage.LAUNCH_FAILED -> it.copy(launchFailed = null)
+        }
+    }
 
+    @Suppress("TooGenericExceptionCaught") // A failure of the token store or of the operation is an outcome.
     private suspend fun syncAndRecord(repo: RepoConfig): GitResult {
-        val result = runSync(repo)
+        val result = try {
+            val token = withContext(io) { repository.token(repo) }
+            withContext(gitDispatcher) { syncer.sync(repo, token) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            GitResult.Failure(GitFailure.OTHER)
+        }
         val repos = withContext(io) {
             // Only the outcome is kept: the message of an I/O exception is not shown.
             runCatching { repository.recordSync(repo.id, repo.branch, result.toSyncResult(now())) }
@@ -139,16 +184,6 @@ class RepoViewModel(
         }
         mutableState.update { it.copy(repos = repos, syncing = it.syncing - repo.id) }
         return result
-    }
-
-    @Suppress("TooGenericExceptionCaught") // A failure of the token store or of the operation is an outcome.
-    private suspend fun runSync(repo: RepoConfig): GitResult = try {
-        val token = withContext(io) { repository.token(repo) }
-        withContext(gitDispatcher) { syncer.sync(repo, token) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        GitResult.Failure(GitFailure.OTHER)
     }
 
     private fun change(onDone: (Boolean) -> Unit, action: () -> Unit) {

@@ -48,20 +48,14 @@ import java.util.Date
  * List of the configured repositories (REQ-REPO-001); a tap on one opens its edit form (REQ-REPO-003), its
  * Sync button starts its operation (REQ-SYNC-001), shown as running until its outcome is recorded. "Update all"
  * in the top bar synchronizes every repository (REQ-SYNC-003): while it runs the actions of the rows and the add
- * button are disabled, and at the end a snackbar counts the successes and the failures.
+ * button are disabled, and at the end a snackbar counts the successes and the failures. A snackbar also tells when
+ * the app chosen for a repository could not be started after its Sync (REQ-SYNC-004).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: RepoListActions) {
     val snackbar = remember { SnackbarHostState() }
-    val resources = LocalResources.current
-    val summary = state.summary
-    LaunchedEffect(summary) {
-        if (summary != null) {
-            snackbar.showSnackbar(resources.getString(R.string.update_all_summary, summary.succeeded, summary.failed))
-            actions.onSummaryShown()
-        }
-    }
+    Messages(state, snackbar, actions.onMessageShown)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -117,8 +111,28 @@ class RepoListActions(
     val onOpenAccessSettings: () -> Unit,
     val onSync: (RepoConfig) -> Unit,
     val onSyncAll: () -> Unit,
-    val onSummaryShown: () -> Unit
+    val onMessageShown: (ShownMessage) -> Unit
 )
+
+/** The snackbars of the list: the summary of "Update all" and the app that could not be started after a Sync. */
+@Composable
+private fun Messages(state: RepoListState, snackbar: SnackbarHostState, onShown: (ShownMessage) -> Unit) {
+    val resources = LocalResources.current
+    val summary = state.summary
+    LaunchedEffect(summary) {
+        if (summary != null) {
+            snackbar.showSnackbar(resources.getString(R.string.update_all_summary, summary.succeeded, summary.failed))
+            onShown(ShownMessage.UPDATE_ALL_SUMMARY)
+        }
+    }
+    val launchFailed = state.launchFailed
+    LaunchedEffect(launchFailed) {
+        if (launchFailed != null) {
+            snackbar.showSnackbar(resources.getString(R.string.launch_app_failed, launchFailed))
+            onShown(ShownMessage.LAUNCH_FAILED)
+        }
+    }
+}
 
 /** What a row shows: its operation running or waiting for "Update all", and whether its actions are enabled. */
 private data class RowStatus(val syncing: Boolean, val waiting: Boolean, val enabled: Boolean)

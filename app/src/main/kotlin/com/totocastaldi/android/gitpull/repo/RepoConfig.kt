@@ -47,7 +47,8 @@ sealed interface SyncResult {
  * (ADR-001); the token is never part of the configuration, only whether one is saved ([hasToken]).
  * [customName] is the name chosen by the user, null when the name derived from the URL is used. [cloned] tells
  * that a clone into [folder] succeeded, so that Sync pulls from then on; files written before the field existed
- * take it from a successful last synchronization.
+ * take it from a successful last synchronization. [launchPackage] is the package of the app started after a
+ * successful Sync of the row (REQ-SYNC-004), null for none, also in files written before the field existed.
  */
 @Serializable
 data class RepoConfig(
@@ -59,7 +60,8 @@ data class RepoConfig(
     val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY,
     val lastSync: SyncResult = SyncResult.Never,
     @SerialName("name") val customName: String? = null,
-    val cloned: Boolean = lastSync is SyncResult.Success
+    val cloned: Boolean = lastSync is SyncResult.Success,
+    @SerialName("launchApp") val launchPackage: String? = null
 ) {
     /** Name shown in the list: the one chosen by the user, otherwise derived from the URL. */
     val name: String get() = customName ?: RepoNames.fromUrl(url)

@@ -35,7 +35,7 @@ class RepoListLayoutTest {
                     onOpenAccessSettings = {},
                     onSync = { synced += it.id },
                     onSyncAll = {},
-                    onSummaryShown = {}
+                    onMessageShown = {}
                 )
             )
         }
