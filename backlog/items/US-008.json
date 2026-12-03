@@ -22,9 +22,10 @@
   "description": "Come utente, voglio sincronizzare un repository toccandone la riga e avere modifica e rimozione nascoste dietro uno scorrimento verso sinistra, così l'elenco è più pulito e non apro la modifica per sbaglio.",
   "acceptance_criteria": [
     "Toccare la riga di un repository avvia il suo Sync (clone o pull), con lo stesso comportamento e gli stessi esiti dell'azione Sync attuale; durante un Sync in corso il tocco non ne avvia un secondo.",
+    "La riga non ha più il pulsante Sync separato: lo stato di Sync in corso e l'esito restano visibili nella riga.",
     "Scorrendo la riga verso sinistra compaiono le icone Modifica e Rimuovi, con descrizioni per l'accessibilità in risorse localizzate; scorrendo indietro o toccando altrove tornano nascoste.",
     "L'icona Modifica apre il modulo di modifica del repository; il modulo non contiene più l'azione di rimozione.",
     "L'icona Rimuovi mostra la conferma; confermando il repository esce dall'elenco e il suo token è cancellato, senza toccare i file della cartella; annullando non cambia nulla.",
-    "Test strumentali Compose coprono tocco (Sync avviato), scorrimento (icone visibili), Modifica e Rimuovi con conferma e annullamento; il comportamento è verificato sul Pixel 11 Pro."
+    "Test strumentali Compose coprono tocco (Sync avviato), assenza del pulsante Sync, scorrimento (icone visibili), Modifica e Rimuovi con conferma e annullamento; il comportamento è verificato sul Pixel 11 Pro."
   ]
 }
