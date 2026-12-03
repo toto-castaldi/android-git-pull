@@ -79,8 +79,10 @@ class RepoViewModelSyncTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun add(url: String, token: String = ""): RepoConfig =
-        (repository.add(NewRepo(url, "", "/f/" + url.substringAfterLast('/'), token)) as AddResult.Added).repo
+    private fun add(url: String, token: String = "", launch: String? = null): RepoConfig {
+        val new = NewRepo(url, "", "/f/" + url.substringAfterLast('/'), token, launchPackage = launch)
+        return (repository.add(new) as AddResult.Added).repo
+    }
 
     private fun TestScope.model(git: RepoSyncer = syncer): RepoViewModel =
         RepoViewModel(repository, git, io = dispatcher, gitDispatcher = Dispatchers.Default, now = { NOW }).also {
@@ -195,7 +197,7 @@ class RepoViewModelSyncTest {
         assertEquals(SyncResult.Failure(NOW, FailureReason.OTHER), repos.getValue(third.id).lastSync)
         assertEquals(UpdateAllSummary(succeeded = 1, failed = 2), model.state.value.summary)
 
-        model.summaryShown()
+        model.messageShown(ShownMessage.UPDATE_ALL_SUMMARY)
         assertNull(model.state.value.summary)
     }
 
@@ -235,6 +237,75 @@ class RepoViewModelSyncTest {
         awaitSyncs(model)
         assertEquals(1, syncer.calls.size)
         assertNull(model.state.value.summary)
+    }
+
+    @Test
+    fun aSuccessfulSyncOfTheRowRequestsTheChosenApp() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git", launch = "com.notes")
+        val model = model()
+
+        model.sync(repo.id)
+        syncer.outcome.complete(GitResult.Success(upToDate = true))
+        awaitSyncs(model)
+
+        assertEquals(LaunchRequest("com.notes", "notes"), model.state.value.launch)
+        model.launchHandled(started = true)
+        assertNull(model.state.value.launch)
+        assertNull(model.state.value.launchFailed)
+    }
+
+    @Test
+    fun aFailedSyncRequestsNoApp() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git", launch = "com.notes")
+        val model = model()
+
+        model.sync(repo.id)
+        syncer.outcome.complete(GitResult.Failure(GitFailure.NETWORK))
+        awaitSyncs(model)
+
+        assertNull(model.state.value.launch)
+    }
+
+    @Test
+    fun withoutAChosenAppNoAppIsRequested() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git")
+        val model = model()
+
+        model.sync(repo.id)
+        syncer.outcome.complete(GitResult.Success(upToDate = false))
+        awaitSyncs(model)
+
+        assertNull(model.state.value.launch)
+    }
+
+    @Test
+    fun updateAllRequestsNoApp() = runTest(dispatcher) {
+        add("https://h/first.git", launch = "com.notes")
+        add("https://h/second.git", launch = "com.other")
+        val model = model(git = RepoSyncer { _, _ -> GitResult.Success(upToDate = false) })
+
+        model.syncAll()
+        awaitUpdateAll(model)
+
+        assertNull(model.state.value.launch)
+        assertEquals(UpdateAllSummary(succeeded = 2, failed = 0), model.state.value.summary)
+    }
+
+    @Test
+    fun anAppThatCannotBeStartedLeavesTheSyncSuccessfulAndIsReported() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git", launch = "com.missing")
+        val model = model()
+
+        model.sync(repo.id)
+        syncer.outcome.complete(GitResult.Success(upToDate = false))
+        awaitSyncs(model)
+        model.launchHandled(started = false)
+
+        assertNull(model.state.value.launch)
+        assertEquals("notes", model.state.value.launchFailed)
+        assertEquals(SyncResult.Success(NOW, false), model.state.value.repos.single().lastSync)
+        model.messageShown(ShownMessage.LAUNCH_FAILED)
+        assertNull(model.state.value.launchFailed)
     }
 
     private fun TestScope.awaitCalls(count: Int) {

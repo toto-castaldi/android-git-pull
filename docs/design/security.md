@@ -5,4 +5,5 @@
 - **Rete:** solo HTTPS verso gli URL configurati, con la verifica dei certificati di sistema. Nessun cleartext (`usesCleartextTraffic=false`), nessuno SDK di analisi o crash reporting.
 - **Log:** nessun token, URL con credenziali o contenuto dei file nel logcat. Gli errori sono loggati con il tipo di motivo e il messaggio dell'eccezione già ripulito.
 - **Firma:** chiave di firma e password restano fuori dal repository (`configuration.md`).
+- **Visibilità dei pacchetti:** solo le activity del launcher, con `<queries>` (REQ-SYNC-004); niente `QUERY_ALL_PACKAGES`. L'app avvia solo l'app scelta dall'utente, con il suo intent del launcher.
 - **Permessi:** `INTERNET` e `MANAGE_EXTERNAL_STORAGE` ([ADR-001](../adr/ADR-001-accesso-cartelle-storage-condiviso.md)). Il secondo dà accesso a tutto lo storage condiviso: l'app legge e scrive solo nelle cartelle dei repository configurati. L'app controlla il permesso all'avvio (e al ritorno in primo piano), all'aggiunta di un repository e prima di ogni clone o pull: se manca, mostra il motivo e apre `Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION`, e non salva il repository né avvia l'operazione (`integrations.md`).

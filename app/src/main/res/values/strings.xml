@@ -61,6 +61,14 @@
     <string name="error_remove_failed">The repository could not be removed.</string>
     <string name="error_remove_token_failed">The token could not be removed.</string>
 
+    <!-- App started after the sync (REQ-SYNC-004) -->
+    <string name="field_launch_app">Launch after sync</string>
+    <string name="field_launch_app_hint">Opened after a successful Sync of this repository, not after Update all.</string>
+    <string name="launch_app_none">None</string>
+    <string name="action_choose_launch_app">Choose app</string>
+    <string name="launch_app_title">Launch after sync</string>
+    <string name="launch_app_failed">Synchronized %1$s, but the app chosen for it could not be opened: it is not installed or cannot be launched.</string>
+
     <!-- Validation (REQ-REPO-002) -->
     <string name="error_url_empty">Enter the URL of the remote repository.</string>
     <string name="error_url_not_https">Only HTTPS URLs are supported (https://…).</string>

@@ -8,19 +8,29 @@ data class NewRepo(
     val branch: String,
     val folder: String?,
     val token: String,
-    val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY
+    val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY,
+    val launchPackage: String? = null
 ) {
     // The token never appears in logs or messages, not even through toString.
-    override fun toString(): String = "NewRepo(url=$url, branch=$branch, folder=$folder, strategy=$strategy)"
+    override fun toString(): String =
+        "NewRepo(url=$url, branch=$branch, folder=$folder, strategy=$strategy, launchPackage=$launchPackage)"
 }
 
 /**
  * What the user can change in a repository (REQ-REPO-003); URL and folder never change. An empty [token]
- * keeps the saved one, any other value replaces it. An empty [name] means the name derived from the URL.
+ * keeps the saved one, any other value replaces it. An empty [name] means the name derived from the URL; a null
+ * [launchPackage] means no app started after the sync (REQ-SYNC-004).
  */
-data class RepoEdit(val name: String, val branch: String, val token: String, val strategy: PullStrategy) {
+data class RepoEdit(
+    val name: String,
+    val branch: String,
+    val token: String,
+    val strategy: PullStrategy,
+    val launchPackage: String? = null
+) {
     // The token never appears in logs or messages, not even through toString.
-    override fun toString(): String = "RepoEdit(name=$name, branch=$branch, strategy=$strategy)"
+    override fun toString(): String =
+        "RepoEdit(name=$name, branch=$branch, strategy=$strategy, launchPackage=$launchPackage)"
 }
 
 /** Outcome of adding a repository. */
@@ -59,7 +69,8 @@ class RepoRepository(
             branch = new.branch.trim().ifEmpty { null },
             folder = requireNotNull(new.folder),
             hasToken = token.isNotEmpty(),
-            strategy = new.strategy
+            strategy = new.strategy,
+            launchPackage = new.launchPackage?.trim()?.ifEmpty { null }
         )
         if (repo.hasToken) tokens.save(id, token)
         val updated = existing + repo
@@ -74,7 +85,7 @@ class RepoRepository(
 
     /**
      * Applies [edit] to the repository [id] and returns it. A new branch makes it never synchronized again;
-     * name, strategy and token keep its last synchronization. If the configuration cannot be saved, the
+     * name, strategy, app to start and token keep its last synchronization. If the configuration cannot be saved, the
      * token saved before is put back.
      */
     fun update(id: String, edit: RepoEdit): RepoConfig {
@@ -87,6 +98,7 @@ class RepoRepository(
             customName = name,
             branch = branch,
             strategy = edit.strategy,
+            launchPackage = edit.launchPackage?.trim()?.ifEmpty { null },
             hasToken = old.hasToken || token.isNotEmpty(),
             lastSync = if (branch == old.branch) old.lastSync else SyncResult.Never
         )

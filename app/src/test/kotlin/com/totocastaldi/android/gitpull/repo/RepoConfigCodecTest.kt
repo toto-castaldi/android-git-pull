@@ -1,6 +1,7 @@
 package com.totocastaldi.android.gitpull.repo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,7 +21,8 @@ class RepoConfigCodecTest {
             ),
             RepoConfig("c", "https://h/c.git", null, "/f/c", lastSync = SyncResult.Failure(2L, FailureReason.DIVERGED)),
             RepoConfig("d", "https://h/d.git", null, "/f/d", customName = "Notes"),
-            RepoConfig("e", "https://h/e.git", "dev", "/f/e", cloned = true)
+            RepoConfig("e", "https://h/e.git", "dev", "/f/e", cloned = true),
+            RepoConfig("f", "https://h/f.git", null, "/f/f", launchPackage = "com.notes")
         )
 
         assertEquals(repos, RepoConfigCodec.decode(RepoConfigCodec.encode(repos)))
@@ -34,6 +36,23 @@ class RepoConfigCodecTest {
         assertTrue(text.contains("\"FAST_FORWARD_ONLY\""))
         assertTrue(text.contains("\"never\""))
         assertTrue(text.contains("\"name\": null"))
+        assertTrue(text.contains("\"launchApp\": null"))
+    }
+
+    @Test
+    fun theAppToLaunchIsSavedWithItsPackageName() {
+        val text = RepoConfigCodec.encode(
+            listOf(RepoConfig("a", "https://h/a.git", null, "/f/a", launchPackage = "com.notes"))
+        )
+
+        assertTrue(text.contains("\"launchApp\": \"com.notes\""))
+    }
+
+    @Test
+    fun aFileWithoutTheAppToLaunchHasNone() {
+        val text = """{"version":1,"repos":[{"id":"a","url":"https://h/notes.git","folder":"/f"}]}"""
+
+        assertNull(RepoConfigCodec.decode(text).single().launchPackage)
     }
 
     @Test

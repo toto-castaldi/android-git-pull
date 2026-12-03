@@ -17,6 +17,7 @@ data class AddRepoForm(
     val branch: String = "",
     val folder: String? = null,
     val strategy: PullStrategy = PullStrategy.FAST_FORWARD_ONLY,
+    val launchPackage: String? = null,
     @param:StringRes val error: Int? = null,
     val saving: Boolean = false
 ) {
@@ -43,7 +44,8 @@ fun AddRepoForm.Companion.of(repo: RepoConfig) = AddRepoForm(
     url = repo.url,
     branch = repo.branch.orEmpty(),
     folder = repo.folder,
-    strategy = repo.strategy
+    strategy = repo.strategy,
+    launchPackage = repo.launchPackage
 )
 
 /** Saves the form, which holds no token, across configuration changes. */
@@ -57,6 +59,7 @@ val AddRepoFormSaver = mapSaver(
             "branch" to form.branch,
             "folder" to form.folder,
             "strategy" to form.strategy.name,
+            "launchPackage" to form.launchPackage,
             "error" to form.error
         )
     },
@@ -69,6 +72,7 @@ val AddRepoFormSaver = mapSaver(
             branch = it["branch"] as String,
             folder = it["folder"] as String?,
             strategy = PullStrategy.valueOf(it["strategy"] as String),
+            launchPackage = it["launchPackage"] as String?,
             error = it["error"] as Int?
         )
     }

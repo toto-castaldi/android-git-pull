@@ -29,6 +29,13 @@
   La `-keep` serve perché i bundle dei messaggi sono creati per riflessione e riempiti per nome dai file `.properties` (senza, ogni operazione fallisce con `NoSuchMethodException`); le `-dontwarn` coprono API della JVM assenti su Android (JMX, Kerberos/SPNEGO, `ProcessHandle`) usate solo da percorsi che l'app non attraversa (senza, la build release fallisce).
 - L'APK esclude le regole fonetiche di commons-codec (`org/apache/commons/codec/language/**`), che JGit non usa, con `packaging.resources.excludes` di `:app`.
 
+## Avvio di un'app dopo il sync
+
+- La scelta (REQ-SYNC-004) è il campo "Launch after sync" del modulo di aggiunta e modifica: mostra icona e nome dell'app scelta (il nome del pacchetto se non è più installata) o "None", e il pulsante "Choose app" apre un dialogo con "None" seguito dalle app che hanno un'activity `MAIN`/`LAUNCHER`, una per pacchetto, senza l'app stessa, con icona e nome, in ordine alfabetico del nome (`Collator` della lingua del dispositivo). Si salva il nome del pacchetto (`launchApp`, `data-model.md`).
+- Visibilità dei pacchetti: il manifest dichiara un elemento `<queries>` con il solo intent `MAIN`/`LAUNCHER`, senza `QUERY_ALL_PACKAGES`; nessun permesso aggiunto.
+- Decisione: dopo l'azione "Sync" della riga, se l'esito è un successo (clone, pull o "già aggiornato") e il repository (con la configurazione del momento) ha un'app scelta, il view model chiede l'avvio; un fallimento, un repository senza app o "Update all" non avviano nulla (`LaunchAfterSync`).
+- Avvio: `PackageManager.getLaunchIntentForPackage` e `startActivity`. Se l'intent manca (app non installata) o l'avvio fallisce, l'esito del sync resta quello registrato (successo) e uno snackbar dell'elenco spiega che l'app non si è potuta aprire.
+
 ## Storage condiviso
 
 - JGit lavora con `java.io.File` sul percorso della cartella scelta, grazie al permesso `MANAGE_EXTERNAL_STORAGE` ("Accesso a tutti i file"), concesso dall'utente dalle impostazioni ([ADR-001](../adr/ADR-001-accesso-cartelle-storage-condiviso.md)).

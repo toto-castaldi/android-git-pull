@@ -66,15 +66,9 @@ fun AddRepoScreen(form: AddRepoForm, token: TextFieldState, actions: AddRepoActi
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TextFields(form, token, actions)
-            Text(stringResource(R.string.field_strategy), style = MaterialTheme.typography.titleSmall)
-            Column(modifier = Modifier.selectableGroup()) {
-                StrategyOption(
-                    form,
-                    PullStrategy.FAST_FORWARD_ONLY,
-                    R.string.strategy_fast_forward_only_hint,
-                    actions.onChange
-                )
-                StrategyOption(form, PullStrategy.OVERWRITE, R.string.strategy_overwrite_hint, actions.onChange)
+            StrategyField(form, actions.onChange)
+            LaunchAppField(form.launchPackage, enabled = !form.saving) {
+                actions.onChange(form.copy(launchPackage = it, error = null))
             }
             form.error?.let {
                 Text(
@@ -182,6 +176,15 @@ private fun TextFields(form: AddRepoForm, token: TextFieldState, actions: AddRep
             enabled = !form.saving,
             modifier = Modifier.testTag(TAG_REMOVE_TOKEN)
         ) { Text(stringResource(R.string.action_remove_token)) }
+    }
+}
+
+@Composable
+private fun StrategyField(form: AddRepoForm, onChange: (AddRepoForm) -> Unit) {
+    Text(stringResource(R.string.field_strategy), style = MaterialTheme.typography.titleSmall)
+    Column(modifier = Modifier.selectableGroup()) {
+        StrategyOption(form, PullStrategy.FAST_FORWARD_ONLY, R.string.strategy_fast_forward_only_hint, onChange)
+        StrategyOption(form, PullStrategy.OVERWRITE, R.string.strategy_overwrite_hint, onChange)
     }
 }
 
