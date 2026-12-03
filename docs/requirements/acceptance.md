@@ -8,6 +8,7 @@ The version can be closed only when, on the Pixel di riferimento with the APK re
 - dopo aver disinstallato l'app scelta, il "Sync" riesce e compare un messaggio che spiega che l'avvio non è stato possibile;
 - togliere l'app scelta dalla configurazione fa sì che il "Sync" non avvii più alcuna app;
 - la riga di un repository non ha un pulsante Sync e toccarla avvia il suo Sync; scorrendo la riga verso sinistra compaiono le icone di modifica e rimozione: la prima apre la modifica, la seconda chiede conferma e rimuove il repository lasciando i file nella cartella;
+- la riga di un repository con un'app scelta mostra l'icona di quell'app insieme alle altre informazioni; la riga di un repository senza app scelta non mostra alcuna icona di app;
 - l'aggiunta di un repository si avvia dal pulsante con l'icona "+" in basso nell'elenco, senza testo;
 - cambiando nella modifica la cartella di un repository clonato con una cartella vuota, la cartella precedente resta intatta, il repository risulta mai sincronizzato e il Sync successivo clona nella nuova cartella; scegliendo una cartella che contiene già una copia dello stesso repository, il Sync ne fa il pull;
 - un repository configurato con v0.1.0 si legge senza app scelta e si sincronizza come prima;

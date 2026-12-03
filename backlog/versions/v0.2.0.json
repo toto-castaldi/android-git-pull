@@ -6,6 +6,7 @@
     "2026-12-03: Aggiunta US-008 (azioni della riga: tocco per il Sync, scorrimento verso sinistra per modifica e rimozione), concordata con l'utente, dopo US-007.",
     "2026-12-03: Aggiunta US-009 (pulsante \"+\" per aggiungere un repository), concordata con l'utente, dopo US-008.",
     "2026-12-03: Aggiunta TEC-004 (app di debug installabile accanto all'app ufficiale), richiesta dall'utente per non perdere i dati dell'app ufficiale durante i test.",
-    "2026-12-03: Aggiunta US-010 (cambiare la cartella locale di un repository dalla modifica, senza toccare i file della precedente), concordata con l'utente, dopo US-008."
+    "2026-12-03: Aggiunta US-010 (cambiare la cartella locale di un repository dalla modifica, senza toccare i file della precedente), concordata con l'utente, dopo US-008.",
+    "2026-12-03: Aggiunta US-011 (icona dell'app da avviare nella riga del repository), concordata con l'utente, dopo US-008."
   ]
 }

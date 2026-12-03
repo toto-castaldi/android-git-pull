@@ -1,0 +1,28 @@
+{
+  "id": "US-011",
+  "title": "Icona dell'app da avviare nella riga del repository",
+  "version": "v0.2.0",
+  "epic": "EPIC-002",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-008"
+  ],
+  "requirements": [
+    "REQ-REPO-001",
+    "REQ-SYNC-004"
+  ],
+  "design_references": [
+    "design/integrations"
+  ],
+  "description": "Come utente, voglio vedere nella riga di un repository l'icona dell'app che si avvia dopo il suo sync, così riconosco a colpo d'occhio dove finirò toccando la riga.",
+  "acceptance_criteria": [
+    "Se il repository ha un'app da avviare dopo il sync, la sua riga nell'elenco mostra l'icona di quell'app (quella del launcher) insieme a nome, URL, cartella ed esito, senza nascondere né spostare fuori dalla riga le altre informazioni.",
+    "Se il repository non ha un'app scelta, la riga non mostra alcuna icona di app e il layout resta quello attuale.",
+    "Se l'app scelta non è più installata, la riga mostra un'icona generica al suo posto e l'elenco non va in errore.",
+    "L'icona ha una descrizione per l'accessibilità con il nome dell'app, in una risorsa localizzata; cambiare o togliere l'app dalla modifica aggiorna la riga.",
+    "Test (unitari dove possibile, strumentali Compose per la riga) coprono i casi con app, senza app e con app non installata; il comportamento è verificato sul Pixel 11 Pro."
+  ]
+}
