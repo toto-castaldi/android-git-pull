@@ -29,6 +29,7 @@ Le capacità già realizzate sono descritte dai requisiti `REQ-*`.
 ### In scope for v0.2.0
 
 - App da avviare dopo un sync riuscito, facoltativa per ogni repository, scelta tra le app installate apribili dal launcher (REQ-SYNC-004, REQ-REPO-002, REQ-REPO-003).
+- Azioni della riga dell'elenco: il tocco avvia il Sync, lo scorrimento verso sinistra mostra le icone di modifica e rimozione (REQ-REPO-001, REQ-REPO-003).
 - APK release firmato pubblicato su GitHub Releases (REQ-NFR-006).
 
 ### Out of scope for v0.2.0
