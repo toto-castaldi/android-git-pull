@@ -1,3 +1,11 @@
-# Release acceptance
+# Release acceptance — v0.2.0
 
-Nessuna versione aperta: i criteri di accettazione della prossima versione si scrivono qui quando la si apre.
+The version can be closed only when, on the Pixel di riferimento with the APK release firmato:
+
+- l'utente sceglie per un repository un'app da avviare dopo il sync e la vede indicata con il suo nome nella configurazione; dopo il riavvio dell'app la scelta è invariata;
+- il "Sync" riuscito di quel repository, anche "già aggiornato", avvia l'app scelta; un "Sync" fallito (per esempio con il telefono offline) non la avvia;
+- "Aggiorna tutti" non avvia alcuna app;
+- dopo aver disinstallato l'app scelta, il "Sync" riesce e compare un messaggio che spiega che l'avvio non è stato possibile;
+- togliere l'app scelta dalla configurazione fa sì che il "Sync" non avvii più alcuna app;
+- un repository configurato con v0.1.0 si legge senza app scelta e si sincronizza come prima;
+- l'APK release si installa come aggiornamento di v0.1.0.
