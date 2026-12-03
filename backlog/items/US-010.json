@@ -1,0 +1,32 @@
+{
+  "id": "US-010",
+  "title": "Cambiare la cartella locale di un repository",
+  "version": "v0.2.0",
+  "epic": "EPIC-002",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-008"
+  ],
+  "requirements": [
+    "REQ-REPO-003",
+    "REQ-REPO-002",
+    "REQ-SYNC-001",
+    "REQ-SYNC-002"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/invariants",
+    "design/integrations"
+  ],
+  "description": "Come utente, voglio cambiare dalla modifica la cartella in cui è salvato un repository, senza rimuoverlo e aggiungerlo di nuovo e senza perdere i file della cartella precedente.",
+  "acceptance_criteria": [
+    "Il modulo di modifica mostra la cartella attuale e permette di sceglierne un'altra con il selettore di sistema, con gli stessi controlli dell'aggiunta (cartella non usata da un altro repository, né contenuta in quella di un altro o che la contiene); l'URL resta non modificabile.",
+    "Salvata la nuova cartella, i file della cartella precedente restano invariati (nessuno spostato, cancellato o modificato) e l'ultima sincronizzazione del repository torna 'mai sincronizzato'.",
+    "Se la nuova cartella contiene una copia git valida dello stesso URL e branch, il Sync successivo ne fa il pull; altrimenti il repository non risulta clonato e il Sync ne fa il clone, che fallisce con il motivo storage se la cartella non è vuota.",
+    "Salvare senza cambiare la cartella non cambia stato clonato né ultima sincronizzazione; data-model, invariants e integrations descrivono il cambio di cartella.",
+    "Test unitari JVM coprono validazione e stato dopo il cambio (copia valida adottata, cartella vuota da clonare, cartella non vuota rifiutata al clone); test strumentali o verifica sull'app di debug del Pixel 11 Pro coprono la scelta della cartella nella modifica."
+  ]
+}
