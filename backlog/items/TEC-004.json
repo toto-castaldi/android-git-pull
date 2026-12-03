@@ -24,5 +24,6 @@
   "manual_checks": [
     "Con l'app ufficiale (release, com.totocastaldi.android.gitpull) installata sul Pixel accanto a 'Git Pull debug': entrambe compaiono nel launcher con i due nomi e, dopo ./gradlew connectedDebugAndroidTest, repository e token dell'app ufficiale sono invariati."
   ],
+  "manual_check_result": "Con l'app ufficiale (APK release firmato compilato da main c48600f) installata sul Pixel 11 Pro accanto a 'Git Pull debug' e un repository configurato con token, ./gradlew connectedDebugAndroidTest dalla branch (fae9b79) passa 29/29 e lascia l'app ufficiale installata; l'utente ha verificato che repository, esito e token dell'app ufficiale sono intatti.",
   "closed_at": "2026-12-03"
 }
