@@ -1,0 +1,23 @@
+{
+  "id": "US-009",
+  "title": "Pulsante \"+\" per aggiungere un repository",
+  "version": "v0.2.0",
+  "epic": "EPIC-002",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-008"
+  ],
+  "requirements": [
+    "REQ-REPO-002",
+    "REQ-NFR-002"
+  ],
+  "description": "Come utente, voglio un pulsante con la sola icona \"+\" in basso per aggiungere un repository, al posto del pulsante con la scritta, così l'elenco resta più pulito.",
+  "acceptance_criteria": [
+    "Il pulsante in basso nell'elenco mostra solo l'icona \"+\", senza testo, e aprirlo avvia l'aggiunta di un repository come prima.",
+    "Il pulsante ha una descrizione per l'accessibilità in una risorsa localizzata (REQ-NFR-002) ed è disabilitato, e annunciato come tale, durante \"Aggiorna tutti\" come il pulsante attuale.",
+    "I test strumentali Compose esistenti sull'aggiunta passano usando il nuovo pulsante; l'aspetto è verificato sul Pixel 11 Pro."
+  ]
+}

@@ -2,7 +2,7 @@
 
 **State:** Active
 
-L'utente aggiunge un repository indicando:
+L'utente avvia l'aggiunta con il pulsante con l'icona "+", in basso nell'elenco dei repository, e aggiunge un repository indicando:
 
 - l'URL remoto HTTPS (obbligatorio);
 - il branch da seguire (facoltativo: se vuoto si usa il branch predefinito del remoto);
