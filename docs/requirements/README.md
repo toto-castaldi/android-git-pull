@@ -1,6 +1,6 @@
 # Requirements — android-git-pull
 
-**Target version:** none
+**Target version:** v0.2.0
 
 **State:** baseline
 
@@ -24,7 +24,22 @@ Tenere aggiornata sul telefono una copia locale di alcuni repository git (note, 
 
 ## Scope
 
-Nessuna versione aperta. Le capacità già realizzate sono descritte dai requisiti `REQ-*`; scope e limiti della prossima versione si scrivono qui quando la si apre.
+Le capacità già realizzate sono descritte dai requisiti `REQ-*`.
+
+### In scope for v0.2.0
+
+- App da avviare dopo un sync riuscito, facoltativa per ogni repository, scelta tra le app installate apribili dal launcher (REQ-SYNC-004, REQ-REPO-002, REQ-REPO-003).
+- APK release firmato pubblicato su GitHub Releases (REQ-NFR-006).
+
+### Out of scope for v0.2.0
+
+Do not introduce these without first updating the requirements and the backlog:
+
+- Avvio di un'app al termine di "Aggiorna tutti".
+- Pull automatico o pianificato in background.
+- Commit, push e qualsiasi modifica del remoto.
+- Autenticazione SSH e remoti non HTTPS.
+- Cambio di branch e più branch per repository.
 
 ## Areas
 
