@@ -60,6 +60,7 @@
     <string name="remove_text">The repository leaves the list and its token is deleted. The files in its folder are kept as they are.</string>
     <string name="error_remove_failed">%1$s could not be removed.</string>
     <string name="action_edit">Edit</string>
+    <string name="list_hint">Tap a repository to sync · swipe left to edit or remove</string>
     <string name="error_remove_token_failed">The token could not be removed.</string>
 
     <!-- App started after the sync (REQ-SYNC-004) -->

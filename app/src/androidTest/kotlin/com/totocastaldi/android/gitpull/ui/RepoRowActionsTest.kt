@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -68,6 +69,25 @@ class RepoRowActionsTest {
         row(1).performClick()
 
         assertEquals(listOf("r2"), synced)
+    }
+
+    @Test
+    fun aSingleNoteAboveTheRowsExplainsTheActions() {
+        start()
+
+        compose.onNodeWithTag(TAG_HINT).assertIsDisplayed()
+            .assert(hasText(context.getString(R.string.list_hint)))
+        assertEquals(1, compose.onAllNodesWithTag(TAG_HINT).fetchSemanticsNodes().size)
+        val hint = compose.onNodeWithTag(TAG_HINT).fetchSemanticsNode().boundsInRoot
+        assertTrue(hint.bottom <= row(0).fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun anEmptyListHasNoNote() {
+        state = state.copy(repos = emptyList())
+        start()
+
+        compose.onNodeWithTag(TAG_HINT).assertDoesNotExist()
     }
 
     @Test

@@ -55,9 +55,10 @@ import java.util.Date
 /**
  * List of the configured repositories (REQ-REPO-001); a tap on a row starts its Sync (REQ-SYNC-001, REQ-SYNC-002),
  * shown as running until its outcome is recorded. Swiping a row to the left shows its Edit and Remove icons
- * (REQ-REPO-003), on one row at a time: while they are shown, a tap on a row or on the list only hides them.
- * "Update all" in the top bar synchronizes every repository (REQ-SYNC-003): while it runs the actions of the rows and
- * the add button are disabled, and at the end a snackbar counts the successes and the failures. Snackbars also tell
+ * (REQ-REPO-003), on one row at a time: while they are shown, a tap on a row or on the list only hides them. A
+ * short note above the rows tells how to reach these actions. "Update all" in the top bar synchronizes every
+ * repository (REQ-SYNC-003): while it runs the actions of the rows and the add button are disabled, and at the end a
+ * snackbar counts the successes and the failures. Snackbars also tell
  * when the app chosen for a repository could not be started after its Sync (REQ-SYNC-004) and when a repository
  * could not be removed.
  */
@@ -99,16 +100,7 @@ fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: Re
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = LIST_BOTTOM_PADDING),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!hasAllFilesAccess) {
-                item { AllFilesAccessCard(actions.onOpenAccessSettings) }
-            }
-            if (state.loaded && state.repos.isEmpty()) {
-                item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.list_empty), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
+            header(state, hasAllFilesAccess, actions.onOpenAccessSettings)
             items(state.repos, key = { it.id }) { repo -> RepoItem(repo, state, selection, actions.repo) }
         }
     }
@@ -235,20 +227,6 @@ private fun AddButton(enabled: Boolean, onAdd: () -> Unit) {
         modifier = Modifier.testTag(TAG_ADD).semantics { if (!enabled) disabled() }
     ) {
         Text(stringResource(R.string.action_add_repo))
-    }
-}
-
-@Composable
-private fun AllFilesAccessCard(onOpenAccessSettings: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth().testTag(TAG_ACCESS_CARD)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.permission_text), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onOpenAccessSettings) { Text(stringResource(R.string.permission_open_settings)) }
-        }
     }
 }
 

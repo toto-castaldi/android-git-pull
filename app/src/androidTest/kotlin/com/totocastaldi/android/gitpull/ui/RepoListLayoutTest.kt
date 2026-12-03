@@ -38,8 +38,8 @@ class RepoListLayoutTest {
                 )
             )
         }
-        // The last row as far down as the list scrolls: at its end.
-        compose.onNodeWithTag(TAG_LIST).performScrollToIndex(repos.lastIndex)
+        // The last row as far down as the list scrolls: at its end (the note above the rows is the first item).
+        compose.onNodeWithTag(TAG_LIST).performScrollToIndex(repos.size)
         compose.waitForIdle()
 
         val fab = compose.onNodeWithTag(TAG_ADD).fetchSemanticsNode().boundsInRoot
