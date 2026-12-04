@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug build adaptive icon background (REQ-NFR-007): the light color of the toto-castaldi palette
+     in place of the dark one of the release build, so that the debug app stands out in the launcher.
+     It overrides the drawable of the main source set; the foreground is shared. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F5F3FF"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>
