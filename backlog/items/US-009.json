@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-009-pulsante-piu-aggiungi-repository",
   "dependencies": [
     "US-008"
   ],
@@ -19,5 +20,8 @@
     "Il pulsante in basso nell'elenco mostra solo l'icona \"+\", senza testo, e aprirlo avvia l'aggiunta di un repository come prima.",
     "Il pulsante ha una descrizione per l'accessibilità in una risorsa localizzata (REQ-NFR-002) ed è disabilitato, e annunciato come tale, durante \"Aggiorna tutti\" come il pulsante attuale.",
     "I test strumentali Compose esistenti sull'aggiunta passano usando il nuovo pulsante; l'aspetto è verificato sul Pixel 11 Pro."
-  ]
+  ],
+  "outcome": "Il pulsante di aggiunta in basso nell'elenco è un FloatingActionButton con la sola icona '+' (vector drawable proprio res/drawable/ic_add.xml, icona Material Apache-2.0, nessuna nuova dipendenza) e contentDescription dalla risorsa action_add_repo; resta disabilitato e annunciato come tale durante 'Aggiorna tutti'. Il testo dell'elenco vuoto ora dice 'Tap + to configure one.' e il design (integrations.md) nomina il pulsante '+'. Verifiche: gate verde; sul Pixel 11 Pro i test strumentali RepoListLayoutTest (nuovo theAddButtonShowsOnlyTheIconWithItsDescription: niente testo, descrizione per l'accessibilità), AddRepoFlowTest, SyncFlowTest (pulsante disabilitato durante Aggiorna tutti) ed EditRemoveRepoFlowTest passano; aspetto verificato a schermo sull'app di debug (screenshot: '+' in basso a destra, il tocco apre Add repository). Logcat dei test senza token né URL con credenziali. Nota: la traduzione italiana delle stringhe non esiste ancora nel progetto (values-it assente), fuori dallo scopo dell'item.",
+  "changelog": "Changed: il pulsante per aggiungere un repository mostra solo l'icona \"+\"",
+  "closed_at": "2026-12-04"
 }
