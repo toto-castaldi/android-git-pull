@@ -10,7 +10,7 @@
  *   t p s     next Type / Priority / Status filter
  *   x         reset the filters
  *   r         read the backlog and the item branches again
- *   Enter, o  queue the item for orchestrate in the prompt (again: unqueue it)
+ *   Enter, o  queue the item for orchestrate (again: unqueue it)
  *   arrows    scroll the current item
  *   Esc or q  close
  *
@@ -27,10 +27,14 @@
  * directory at once, then the states from the local refs and, when the
  * repository has a remote, the states after `git fetch --prune`.
  *
- * Orchestrate queue: Enter (or o) on a Todo item puts `/orchestrate <ID>` in
- * the empty prompt, or adds the ID to the `/orchestrate` command already there;
- * on a queued item it removes it. The prompt is only filled, never sent: the
- * person sends it. The IDs queued are read back from the prompt.
+ * Orchestrate queue: Enter (or o) on a Todo item adds it to the queue of the
+ * pane, on a queued item it removes it. The queue starts from the `/orchestrate`
+ * command in the prompt when the pane opens, and follows the prompt when the
+ * person edits it. When the pane closes, the queue goes to the prompt: an empty
+ * prompt gets `/orchestrate <ID> …`, which replaces the `/orchestrate` command
+ * already there. A prompt with other text is left alone. The prompt is only filled,
+ * never sent: the person sends it. The pane fills the prompt only at the close
+ * because a fill hands the keys to the prompt, and the pane cannot take them back.
  *
  * Project-agnostic: it relies only on the JSON output of the backlog CLI and
  * never writes any file; only the fetch updates git refs.
@@ -63,7 +67,7 @@ const currentAtom = atom({ plugin: 'backlog-overlay', key: 'current' } as const,
 const dataAtom = atom({ plugin: 'backlog-overlay', key: 'data' } as const, { kind: 'loading' } as BacklogData, {
   shape: 'data-2',
 })
-/** IDs of the `/orchestrate` command in the prompt, and the last refusal to queue. */
+/** IDs queued for `/orchestrate`, and the last refusal to queue. */
 const queuedAtom = atom({ plugin: 'backlog-overlay', key: 'queued' } as const, [] as string[], { shape: 'queued-1' })
 const noticeAtom = atom({ plugin: 'backlog-overlay', key: 'notice' } as const, '', { shape: 'notice-1' })
 
@@ -268,42 +272,55 @@ function queuedIds(draft: string): string[] {
   return words[0] === ORCHESTRATE ? words.slice(1) : []
 }
 
-/**
- * The draft with the item added to the orchestrate command, or removed when it
- * is already there (an empty draft when none is left); a refusal when the draft
- * holds something else.
- */
-function toggleQueued(draft: string, id: string): { text: string } | { refusal: string } {
+/** The orchestrate command for the IDs, or an empty draft when there are none. */
+const command = (ids: readonly string[]) => (ids.length > 0 ? [ORCHESTRATE, ...ids].join(' ') : '')
+
+/** Why the queue cannot go to this draft: it holds other text. */
+function otherText(draft: string): string | undefined {
   const words = draft.trim().split(/\s+/).filter(Boolean)
   if (words.length > 0 && words[0] !== ORCHESTRATE) {
-    return { refusal: `The prompt holds other text: clear it, or start it with ${ORCHESTRATE}` }
+    return `The prompt holds other text: clear it, or start it with ${ORCHESTRATE}`
   }
-  const ids = words.slice(1)
-  const next = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
-  return { text: next.length > 0 ? [ORCHESTRATE, ...next].join(' ') : '' }
+  return undefined
 }
 
-async function setQueued($: EngineInterface, draft: string): Promise<void> {
-  const ids = queuedIds(draft)
+async function setQueued($: EngineInterface, ids: string[]): Promise<void> {
   const now = await read($, queuedAtom)
   if (ids.join(' ') !== now.join(' ')) await update($, queuedAtom, () => ids)
 }
 
+/** Adds the item shown to the queue, or removes it when it is queued. */
 async function queue($: EngineInterface): Promise<void> {
   const data = await read($, dataAtom)
   const { matching, index } = position(data, await read($, filtersAtom), await read($, currentAtom))
   const item = matching[index]
   if (!item) return
-  const box = await $.prompt.read()
-  const queued = queuedIds(box.text).includes(item.id)
+  const ids = await read($, queuedAtom)
+  const queued = ids.includes(item.id)
   if (!queued && !/^todo\b/i.test(item.status)) {
     return void (await update($, noticeAtom, () => `${item.id} is ${item.status}: only Todo items can be queued`))
   }
-  const toggled = toggleQueued(box.text, item.id)
-  if ('refusal' in toggled) return void (await update($, noticeAtom, () => toggled.refusal))
-  const filled = await $.prompt.fill({ text: toggled.text, mode: 'replace' })
-  await update($, noticeAtom, () => (filled.isFilled ? '' : 'The prompt cannot be filled now'))
-  await setQueued($, filled.isFilled ? toggled.text : box.text)
+  const refusal = otherText((await $.prompt.read()).text)
+  if (refusal) return void (await update($, noticeAtom, () => refusal))
+  await update($, noticeAtom, () => '')
+  await setQueued($, queued ? ids.filter((other) => other !== item.id) : [...ids, item.id])
+}
+
+/** At the close: the queue goes to the prompt, unless the prompt already holds it or other text. */
+async function writeQueue($: EngineInterface): Promise<void> {
+  const ids = await read($, queuedAtom)
+  const draft = (await $.prompt.read()).text
+  if (queuedIds(draft).join(' ') === ids.join(' ')) return
+  const refusal = otherText(draft)
+  if (refusal) return void $.ui.toast(`${ORCHESTRATE} ${ids.join(' ')} not written: ${refusal}`)
+  const filled = await $.prompt.fill({ text: command(ids), mode: 'replace' })
+  if (!filled.isFilled) $.ui.toast(`The prompt cannot be filled now: ${command(ids) || 'empty queue'}`)
+}
+
+/** q: the plugin's own close, which its `ui.close` hook does not hear. */
+async function closePane($: EngineInterface): Promise<void> {
+  await $.ui.close({ id: PANE })
+  await writeQueue($)
 }
 
 const OPEN = { id: PANE, title: 'Backlog', focus: true, closeOnEscape: true, rows: 24 } as const
@@ -326,6 +343,9 @@ async function claimKeyboard($: EngineInterface): Promise<void> {
 
 async function openPane($: EngineInterface): Promise<void> {
   await $.ui.open(OPEN)
+  await update($, noticeAtom, () => '')
+  // In the background, as the refresh: a prompt that cannot be read leaves the queue as it is.
+  void $.prompt.read().then((box) => setQueued($, queuedIds(box.text))).catch(() => undefined)
   // In the background: the pane shows `Reading the backlog…` meanwhile. A failure
   // (the module reloaded, the session ended) leaves the pane as it is.
   void refresh($).catch(() => undefined)
@@ -369,10 +389,17 @@ export const register: Register = (on) => {
     return {}
   })
 
-  // The person may edit the command by hand: the marks follow the prompt.
+  // The person may edit the command by hand: the queue follows the prompt.
   on('prompt.change', async ($, e, next) => {
-    await setQueued($, e.text)
+    await setQueued($, queuedIds(e.text))
     return next(e)
+  })
+
+  // Escape and the close mark: the queue goes to the prompt once the pane is closed.
+  on('ui.close', async ($, e, next) => {
+    const result = await next(e)
+    if (e.id === PANE && e.origin.kind === 'person') await writeQueue($)
+    return result
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -396,7 +423,7 @@ export const register: Register = (on) => {
         <Button key="reset" hotkey="x" plain onPress={() => update($, filtersAtom, () => DEFAULT_FILTERS)}>reset filters</Button>
         <Button key="reload" hotkey="r" plain onPress={() => refresh($)}>reload</Button>
         <Button key="queue" hotkey="o" plain onPress={() => queue($)}>orchestrate (Enter)</Button>
-        <Button key="close" hotkey="q" plain role="dismiss" onPress={() => $.ui.close({ id: PANE })}>close</Button>
+        <Button key="close" hotkey="q" plain role="dismiss" onPress={() => closePane($)}>close</Button>
       </Box>
     )
 
