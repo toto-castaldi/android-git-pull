@@ -7,11 +7,20 @@ import android.graphics.drawable.Drawable
 import com.totocastaldi.android.gitpull.repo.LaunchableApp
 import com.totocastaldi.android.gitpull.repo.LaunchableApps
 
+/** Name and icon of the installed apps, replaceable in the tests of the list. */
+interface AppLookup {
+    /** The name of the app [packageName], null if it is not installed. */
+    fun label(packageName: String): String?
+
+    /** The icon of the app [packageName], null if it is not installed. */
+    fun icon(packageName: String): Drawable?
+}
+
 /**
  * The installed apps that can be opened from the launcher. The manifest makes them visible with a `<queries>`
  * element limited to the launcher activities, without `QUERY_ALL_PACKAGES` (REQ-SYNC-004).
  */
-class InstalledApps(private val context: Context) {
+class InstalledApps(private val context: Context) : AppLookup {
     private val packageManager: PackageManager get() = context.packageManager
 
     /** The apps the user can choose from, sorted by name. */
@@ -24,13 +33,13 @@ class InstalledApps(private val context: Context) {
     }
 
     /** The name of the app [packageName], null if it is not installed. */
-    fun label(packageName: String): String? = runCatching {
+    override fun label(packageName: String): String? = runCatching {
         val info = packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
         packageManager.getApplicationLabel(info).toString()
     }.getOrNull()
 
     /** The icon of the app [packageName], null if it is not installed. */
-    fun icon(packageName: String): Drawable? =
+    override fun icon(packageName: String): Drawable? =
         runCatching { packageManager.getApplicationIcon(packageName) }.getOrNull()
 
     /**
