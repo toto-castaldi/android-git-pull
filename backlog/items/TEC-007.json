@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "task/TEC-007-icona-app-debug",
   "dependencies": [],
   "requirements": [
     "REQ-NFR-007"
@@ -20,5 +21,11 @@
     "La versione monocromatica dell'icona di debug si distingue da quella ufficiale con le icone a tema attive.",
     "aapt2 sugli APK mostra icone diverse per debug e release; design/configuration (Icona dell'app, App di debug) descrive l'icona di debug.",
     "Sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, le due icone si distinguono nel launcher a colori e con le icone a tema (verifica manuale con l'utente)."
-  ]
+  ],
+  "outcome": "Il source set debug sostituisce ic_launcher_background (sfondo chiaro #F5F3FF della palette, che lascia leggibili rombo viola, frecce ambra e corallo e nodi) e ic_launcher_monochrome (stesso disegno ridotto a 0,78 con badge 'D' in basso a destra, ritagliato dalla clip-path, tutto entro raggio 33); primo piano, mipmap e risorse di main invariati. Verifiche: gate completo verde (ktlintCheck detekt lintDebug, compileDebugKotlin, testDebugUnitTest, assembleDebug); aapt2 dump su app-debug.apk e app-release.apk: sfondo #fff5f3ff contro #ff1a1230, monochrome di debug con group scaleX 0.78, clip-path e badge fillType evenOdd, contro i 5 path della release, foreground identico (stesso hash dell'xmltree); anteprime SVG renderizzate controllate a vista; APK debug installato sul Pixel 11 Pro con adb install -r accanto all'app ufficiale, che non è stata toccata. Nessun log aggiunto, quindi niente token in logcat; nessuna nuova dipendenza. Il confronto visivo nel launcher, a colori e con le icone a tema, resta una verifica manuale dell'utente.",
+  "manual_checks": [
+    "Sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, aprire il drawer: 'Git Pull debug' ha lo sfondo chiaro e 'Git Pull' quello scuro; attivare le icone a tema (Sfondo e stile > Icone a tema) e verificare che l'icona di debug mostri il badge 'D' in basso a destra e quella ufficiale no."
+  ],
+  "manual_check_result": "L'utente ha verificato sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, che l'icona di debug si distingue da quella ufficiale nel launcher e ha dichiarato la verifica passata.",
+  "closed_at": "2026-12-04"
 }
