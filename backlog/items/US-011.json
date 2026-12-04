@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-011-icona-app-nella-riga",
   "dependencies": [
     "US-008"
   ],
@@ -24,5 +25,8 @@
     "Se l'app scelta non è più installata, la riga mostra un'icona generica al suo posto e l'elenco non va in errore.",
     "L'icona ha una descrizione per l'accessibilità con il nome dell'app, in una risorsa localizzata; cambiare o togliere l'app dalla modifica aggiorna la riga.",
     "Test (unitari dove possibile, strumentali Compose per la riga) coprono i casi con app, senza app e con app non installata; il comportamento è verificato sul Pixel 11 Pro."
-  ]
+  ],
+  "outcome": "La riga dell'elenco mostra in posizione finale (trailing M3, 40 dp) l'icona del launcher dell'app da avviare dopo il sync; senza app nessun elemento e layout invariato; con app non installata l'icona generica ic_app_generic (vector drawable proprio, nessuna nuova dipendenza). Descrizione di accessibilità localizzata 'Opens <nome> after Sync' (risorsa repo_launch_app_icon; il nome del pacchetto se l'app non c'è). Verifiche: RowAppTest (unitari: con app, senza app, non installata); RepoRowAppIconTest strumentale Compose sul Pixel 11 Pro (con app accanto ai testi, senza app, non installata, cambio e rimozione dell'app aggiornano la riga), connectedDebugAndroidTest 49/49 verdi; verifica sul Pixel con l'app di debug e tre repository (Calendar, nessuna app, pacchetto inesistente): icona Calendar, nessuna icona, icona generica, content-desc controllate con uiautomator; logcat senza token. Gate di chiusura verde.",
+  "changelog": "Added: la riga di un repository mostra l'icona dell'app che si apre dopo il sync",
+  "closed_at": "2026-12-04"
 }

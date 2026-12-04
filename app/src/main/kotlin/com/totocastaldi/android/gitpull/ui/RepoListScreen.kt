@@ -1,11 +1,13 @@
 package com.totocastaldi.android.gitpull.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -32,25 +35,36 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.FailureReason
 import com.totocastaldi.android.gitpull.repo.RepoConfig
+import com.totocastaldi.android.gitpull.repo.RowApp
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * List of the configured repositories (REQ-REPO-001); a tap on a row starts its Sync (REQ-SYNC-001, REQ-SYNC-002),
@@ -238,28 +252,39 @@ private fun RepoCard(repo: RepoConfig, status: RowStatus, onClick: () -> Unit) {
         enabled = status.enabled,
         modifier = Modifier.fillMaxWidth().testTag(TAG_REPO).semantics { onClick(label = syncLabel, action = null) }
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(repo.name, style = MaterialTheme.typography.titleMedium)
-            Text(repo.url, style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.repo_folder, repo.folder), style = MaterialTheme.typography.bodySmall)
-            val branch = repo.branch
-            Text(
-                if (branch ==
-                    null
-                ) {
-                    stringResource(R.string.repo_branch_default)
-                } else {
-                    stringResource(R.string.repo_branch, branch)
-                },
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(stringResource(strategyLabel(repo.strategy)), style = MaterialTheme.typography.bodySmall)
-            if (repo.hasToken) {
-                Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
-            }
-            Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
-            SyncStatus(status)
+        // The app icon at the end of the row (Material 3 trailing element): the texts keep their place, and a row
+        // without an app keeps the layout it had.
+        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            RepoTexts(repo, status, Modifier.weight(1f))
+            RowAppIcon(repo)
         }
+    }
+}
+
+/** Name, URL, folder, branch, strategy, token and outcome of the repository, with its running operation. */
+@Composable
+private fun RepoTexts(repo: RepoConfig, status: RowStatus, modifier: Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(repo.name, style = MaterialTheme.typography.titleMedium)
+        Text(repo.url, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.repo_folder, repo.folder), style = MaterialTheme.typography.bodySmall)
+        val branch = repo.branch
+        Text(
+            if (branch ==
+                null
+            ) {
+                stringResource(R.string.repo_branch_default)
+            } else {
+                stringResource(R.string.repo_branch, branch)
+            },
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(stringResource(strategyLabel(repo.strategy)), style = MaterialTheme.typography.bodySmall)
+        if (repo.hasToken) {
+            Text(stringResource(R.string.repo_token_saved), style = MaterialTheme.typography.bodySmall)
+        }
+        Text(syncText(repo.lastSync), style = MaterialTheme.typography.labelLarge)
+        SyncStatus(status)
     }
 }
 
