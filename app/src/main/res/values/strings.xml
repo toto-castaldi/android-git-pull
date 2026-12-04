@@ -3,7 +3,7 @@
     <string name="app_name">Git Pull</string>
 
     <!-- Repository list (REQ-REPO-001) -->
-    <string name="list_empty">No repositories yet. Tap Add to configure one.</string>
+    <string name="list_empty">No repositories yet. Tap + to configure one.</string>
     <string name="action_add_repo">Add repository</string>
     <string name="repo_folder">Folder: %1$s</string>
     <string name="repo_branch">Branch: %1$s</string>

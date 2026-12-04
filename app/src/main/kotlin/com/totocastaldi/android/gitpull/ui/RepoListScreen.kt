@@ -18,8 +18,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
@@ -211,11 +213,14 @@ private fun Messages(state: RepoListState, snackbar: SnackbarHostState, onShown:
 /** What a row shows: its operation running or waiting for "Update all", and whether its actions are enabled. */
 private data class RowStatus(val syncing: Boolean, val waiting: Boolean, val enabled: Boolean)
 
-/** The add button; a floating button has no disabled state, so it is drawn and announced as disabled here. */
+/**
+ * The add button, showing only the "+" icon with its accessibility description; a floating button has no disabled
+ * state, so it is drawn and announced as disabled here.
+ */
 @Composable
 private fun AddButton(enabled: Boolean, onAdd: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    ExtendedFloatingActionButton(
+    FloatingActionButton(
         onClick = { if (enabled) onAdd() },
         containerColor = if (enabled) colors.primaryContainer else colors.surfaceContainerHighest,
         contentColor = if (enabled) colors.onPrimaryContainer else colors.onSurface.copy(alpha = DISABLED_ALPHA),
@@ -226,7 +231,7 @@ private fun AddButton(enabled: Boolean, onAdd: () -> Unit) {
         },
         modifier = Modifier.testTag(TAG_ADD).semantics { if (!enabled) disabled() }
     ) {
-        Text(stringResource(R.string.action_add_repo))
+        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.action_add_repo))
     }
 }
 

@@ -1,5 +1,7 @@
 package com.totocastaldi.android.gitpull.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -7,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,7 +18,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The floating "Add repository" button never covers a row, not even the last one, whose tap starts its Sync. */
+/**
+ * The floating "+" button shows only its icon, described for accessibility, and never covers a row, not even the
+ * last one, whose tap starts its Sync.
+ */
 @RunWith(AndroidJUnit4::class)
 class RepoListLayoutTest {
     @get:Rule
@@ -50,6 +57,28 @@ class RepoListLayoutTest {
         // A tap in the middle of the last row reaches it.
         compose.onAllNodesWithTag(TAG_REPO)[rows.indexOf(last)].performTouchInput { click(center) }
         assertEquals(repos.last().id, synced.single())
+    }
+
+    @Test
+    fun theAddButtonShowsOnlyTheIconWithItsDescription() {
+        compose.setContent {
+            RepoListScreen(
+                RepoListState(loaded = true, repos = repos),
+                hasAllFilesAccess = true,
+                RepoListActions(
+                    onAdd = {},
+                    onOpenAccessSettings = {},
+                    onSyncAll = {},
+                    onMessageShown = {},
+                    repo = RepoActions(onSync = {}, onEdit = {}, onRemove = {})
+                )
+            )
+        }
+        val description = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.action_add_repo)
+        val button = compose.onNodeWithTag(TAG_ADD).fetchSemanticsNode().config
+
+        assertEquals(null, button.getOrNull(SemanticsProperties.Text))
+        assertEquals(listOf(description), button.getOrNull(SemanticsProperties.ContentDescription))
     }
 
     private companion object {
