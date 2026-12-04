@@ -26,5 +26,6 @@
   "manual_checks": [
     "Sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, aprire il drawer: 'Git Pull debug' ha lo sfondo chiaro e 'Git Pull' quello scuro; attivare le icone a tema (Sfondo e stile > Icone a tema) e verificare che l'icona di debug mostri il badge 'D' in basso a destra e quella ufficiale no."
   ],
+  "manual_check_result": "L'utente ha verificato sul Pixel 11 Pro, con l'app ufficiale e 'Git Pull debug' installate insieme, che l'icona di debug si distingue da quella ufficiale nel launcher e ha dichiarato la verifica passata.",
   "closed_at": "2026-12-04"
 }
