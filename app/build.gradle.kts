@@ -115,10 +115,12 @@ android {
         buildConfig = true
     }
 
-    // English only until a translation is added (REQ-NFR-002): resources of other languages, also those of the
-    // libraries, are left out of the APK.
+    // English (default) and Italian (REQ-NFR-002): resources of other languages, also those of the libraries, are left
+    // out of the APK. The generated locale config (res/resources.properties gives the default language) lists the
+    // languages to Android, which offers them as the per-app language in its settings (REQ-SET-001).
     androidResources {
-        localeFilters += listOf("en")
+        localeFilters += listOf("en", "it")
+        generateLocaleConfig = true
     }
 
     // Gate check of the string resources (REQ-NFR-002), also on :git: texts written in layouts or set from

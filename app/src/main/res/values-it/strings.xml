@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Git Pull</string>
+
+    <!-- Repository list (REQ-REPO-001) -->
+    <string name="list_empty">Ancora nessun repository. Tocca + per configurarne uno.</string>
+    <string name="action_add_repo">Aggiungi repository</string>
+    <string name="repo_folder">Cartella: %1$s</string>
+    <string name="repo_branch">Branch: %1$s</string>
+    <string name="repo_branch_default">Branch: predefinito del remoto</string>
+    <string name="repo_token_saved">Token di accesso salvato</string>
+    <string name="sync_never">Mai sincronizzato</string>
+    <string name="sync_success">Sincronizzato il %1$s</string>
+    <string name="sync_success_up_to_date">Già aggiornato il %1$s</string>
+    <string name="sync_failure">Non riuscito il %1$s: %2$s</string>
+    <string name="action_sync">Sincronizza</string>
+    <string name="sync_running">Sincronizzazione…</string>
+
+    <!-- Update all (REQ-SYNC-003) -->
+    <string name="action_sync_all">Aggiorna tutti</string>
+    <string name="sync_waiting">In attesa…</string>
+    <string name="update_all_summary">Aggiorna tutti terminato: %1$d riusciti, %2$d non riusciti</string>
+    <string name="reason_network">errore di rete</string>
+    <string name="reason_authentication">autenticazione non riuscita</string>
+    <string name="reason_remote_or_branch_not_found">repository remoto o branch non trovato</string>
+    <string name="reason_local_changes">la copia locale ha modifiche</string>
+    <string name="reason_diverged">la storia locale diverge dal remoto</string>
+    <string name="reason_wrong_branch">la copia locale è su un altro branch</string>
+    <string name="reason_storage">errore di archiviazione: la cartella non è vuota o non si può scrivere</string>
+    <string name="reason_other">errore imprevisto</string>
+
+    <!-- Add form (REQ-REPO-002) -->
+    <string name="add_title">Aggiungi repository</string>
+    <string name="action_back">Indietro</string>
+    <string name="field_url">URL del remoto (HTTPS)</string>
+    <string name="field_branch">Branch (facoltativo)</string>
+    <string name="field_branch_hint">Vuoto: il branch predefinito del remoto</string>
+    <string name="field_folder">Cartella locale</string>
+    <string name="folder_none">Nessuna cartella scelta</string>
+    <string name="action_choose_folder">Scegli cartella</string>
+    <string name="field_token">Token di accesso (facoltativo)</string>
+    <string name="field_token_hint">Per i repository privati. Viene salvato cifrato e non viene più mostrato.</string>
+    <string name="field_strategy">Strategia di pull</string>
+    <string name="strategy_fast_forward_only">Solo fast-forward</string>
+    <string name="strategy_fast_forward_only_hint">Fallisce senza cambiare alcun file se la copia locale ha modifiche o diverge.</string>
+    <string name="strategy_overwrite">Sovrascrivi con il remoto</string>
+    <string name="strategy_overwrite_hint">La copia locale diventa identica al remoto: le modifiche locali vengono scartate.</string>
+    <string name="action_save">Salva</string>
+    <string name="error_save_failed">Non è stato possibile salvare il repository.</string>
+
+    <!-- Edit and remove (REQ-REPO-003) -->
+    <string name="edit_title">Modifica repository</string>
+    <string name="field_name">Nome</string>
+    <string name="field_name_hint">Vuoto: il nome ricavato dall\'URL</string>
+    <string name="field_token_keep_hint">Vuoto: il token salvato resta. Un nuovo valore lo sostituisce.</string>
+    <string name="action_remove_token">Rimuovi token</string>
+    <string name="action_remove">Rimuovi</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="remove_title">Rimuovere %1$s?</string>
+    <string name="remove_text">Il repository esce dall\'elenco e il suo token viene cancellato. I file nella sua cartella restano come sono.</string>
+    <string name="error_remove_failed">Non è stato possibile rimuovere %1$s.</string>
+    <string name="action_edit">Modifica</string>
+    <string name="list_hint">Tocca un repository per sincronizzarlo · scorri a sinistra per modificarlo o rimuoverlo</string>
+    <string name="error_remove_token_failed">Non è stato possibile rimuovere il token.</string>
+
+    <!-- App started after the sync (REQ-SYNC-004) -->
+    <string name="field_launch_app">Apri dopo la sincronizzazione</string>
+    <string name="field_launch_app_hint">Aperta dopo una Sincronizza riuscita di questo repository, non dopo Aggiorna tutti.</string>
+    <string name="launch_app_none">Nessuna</string>
+    <string name="action_choose_launch_app">Scegli app</string>
+    <string name="repo_launch_app_icon">Apre %1$s dopo Sincronizza</string>
+    <string name="launch_app_title">Apri dopo la sincronizzazione</string>
+    <string name="launch_app_failed">%1$s sincronizzato, ma non è stato possibile aprire l\'app scelta: non è installata o non si può avviare.</string>
+
+    <!-- Validation (REQ-REPO-002) -->
+    <string name="error_url_empty">Inserisci l\'URL del repository remoto.</string>
+    <string name="error_url_not_https">Sono supportati solo URL HTTPS (https://…).</string>
+    <string name="error_url_invalid">Questo non è un URL valido.</string>
+    <string name="error_url_with_credentials">L\'URL non deve contenere nome utente o password: usa il campo del token di accesso.</string>
+    <string name="error_folder_missing">Scegli la cartella locale.</string>
+    <string name="error_folder_in_use">Questa cartella è già usata da un altro repository, oppure contiene la sua cartella o vi è contenuta.</string>
+    <string name="error_folder_not_primary">Scegli una cartella nella memoria condivisa interna del dispositivo.</string>
+    <string name="error_folder_app_private">Le cartelle in Android/data e Android/obb non si possono usare.</string>
+
+    <!-- Settings and language (REQ-SET-001) -->
+    <string name="action_more">Altre opzioni</string>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_language">Lingua</string>
+    <string name="language_system">Predefinita di sistema</string>
+    <string name="language_english">English</string>
+    <string name="language_italian">Italiano</string>
+
+    <!-- All files access (ADR-001) -->
+    <string name="permission_title">Serve l\'accesso a tutti i file</string>
+    <string name="permission_text">Git Pull clona e aggiorna i repository in cartelle della memoria condivisa che le altre app possono leggere. Consenti \"Accesso a tutti i file\" per Git Pull nelle impostazioni.</string>
+    <string name="permission_open_settings">Apri impostazioni</string>
+    <string name="permission_later">Non ora</string>
+</resources>

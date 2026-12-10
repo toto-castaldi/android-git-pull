@@ -82,6 +82,14 @@
     <string name="error_folder_not_primary">Choose a folder in the internal shared storage of the device.</string>
     <string name="error_folder_app_private">Folders under Android/data and Android/obb cannot be used.</string>
 
+    <!-- Settings and language (REQ-SET-001) -->
+    <string name="action_more">More options</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_italian">Italiano</string>
+
     <!-- All files access (ADR-001) -->
     <string name="permission_title">All files access needed</string>
     <string name="permission_text">Git Pull clones and updates repositories in folders of the shared storage that other apps can read. Allow \"All files access\" for Git Pull in the settings.</string>

@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-012-menu-impostazioni-lingua",
   "dependencies": [],
   "requirements": [
     "REQ-SET-001",
@@ -23,5 +24,12 @@
     "Ogni string resource dell'app ha la traduzione italiana; il quality gate fallisce su una stringa senza traduzione.",
     "Cambiare lingua non modifica repository, token né cartelle.",
     "Test strumentali Compose coprono l'apertura di \"Settings\" dal menù, la scelta di \"Italiano\" (testi in italiano) e il ritorno a \"System default\"; il comportamento è verificato sul Pixel 11 Pro."
-  ]
+  ],
+  "outcome": "Menù ⋮ nella barra dell'elenco con 'Settings'; schermata Settings (SettingsScreen) con lingua System default/English/Italiano applicata con il LocaleManager del framework (AppLanguageStore, nessuna AppCompat), generateLocaleConfig con resources.properties e localeFilters en+it; values-it completo (anche app_name debug). Verificato: gate verde; lint MissingTranslation fallisce togliendo una stringa italiana (provato); unit test AppLanguageTest; connectedDebugAndroidTest 52/52 sul Pixel 11 Pro, incluso SettingsFlowTest (apertura dal menù, ritorno con indietro, Italiano traduce l'interfaccia, ritorno a System default); RepoRowAppIconTest ora legge i testi dalle risorse. Sul Pixel con l'app di debug: scelto Italiano dal menù, 'cmd locale get-app-locales' riporta [it] e dopo force-stop e riavvio l'interfaccia resta in italiano. La lingua non tocca repos.json, token né cartelle (stato del LocaleManager). Logcat senza token né URL con credenziali.",
+  "manual_checks": [
+    "Sul Pixel, nell'app di debug, menù ⋮ > Settings > English: tutta l'interfaccia passa subito all'inglese; poi Impostazioni di Android > App > Git Pull debug > Lingua mostra English; scegliendo lì Italiano e riaprendo l'app, Settings indica Italiano; infine tornare a System default."
+  ],
+  "manual_check_result": "L'utente sull'app di debug: menù ⋮ > Settings > English ha portato subito l'interfaccia in inglese; Impostazioni di Android > App > Git Pull debug > Lingua mostrava English; scegliendo lì Italiano e riaprendo l'app Settings indicava Italiano; poi è tornata a System default.",
+  "changelog": "Added: menù ⋮ con la schermata Settings per scegliere la lingua dell'app (predefinita di sistema, inglese, italiano)",
+  "closed_at": "2026-12-10"
 }
