@@ -1,12 +1,22 @@
 package com.totocastaldi.android.gitpull
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Environment
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,9 +24,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.totocastaldi.android.gitpull.repo.AddResult
+import com.totocastaldi.android.gitpull.repo.GitWorkingCopyCheck
 import com.totocastaldi.android.gitpull.repo.KeystoreTokenStore
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.PullStrategy
@@ -29,16 +41,22 @@ import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.TAG_BRANCH
 import com.totocastaldi.android.gitpull.ui.TAG_CHOOSE_FOLDER
 import com.totocastaldi.android.gitpull.ui.TAG_CONFIRM_REMOVE
+import com.totocastaldi.android.gitpull.ui.TAG_EDIT
+import com.totocastaldi.android.gitpull.ui.TAG_ERROR
+import com.totocastaldi.android.gitpull.ui.TAG_FOLDER
 import com.totocastaldi.android.gitpull.ui.TAG_NAME
 import com.totocastaldi.android.gitpull.ui.TAG_REMOVE_TOKEN
+import com.totocastaldi.android.gitpull.ui.TAG_REPO
 import com.totocastaldi.android.gitpull.ui.TAG_SAVE
 import com.totocastaldi.android.gitpull.ui.TAG_TOKEN
 import com.totocastaldi.android.gitpull.ui.TAG_URL
 import com.totocastaldi.android.gitpull.ui.editTheRepo
 import com.totocastaldi.android.gitpull.ui.removeTheRepo
+import com.totocastaldi.android.gitpull.ui.swipeRowLeft
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
+import org.eclipse.jgit.api.Git
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,8 +69,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Edit and remove flow of US-005 and US-008 on the device, both from the icons of the swiped row, with the app code
- * and a real folder of the shared storage that holds files: removing the repository must leave them as they are.
+ * Edit and remove flow of US-005, US-008 and US-010 on the device, both from the icons of the swiped row, with the app
+ * code and real folders of the shared storage that hold files: removing the repository or moving it to another folder
+ * must leave them as they are. The folder picker is replaced by a registry that answers with [pickedFolder].
  */
 @RunWith(AndroidJUnit4::class)
 class EditRemoveRepoFlowTest {
@@ -67,9 +86,31 @@ class EditRemoveRepoFlowTest {
     private val newToken = "ghp_New" + UUID.randomUUID().toString().replace("-", "")
     private val folder = File(Environment.getExternalStorageDirectory(), "Documents/gitpull-test-${UUID.randomUUID()}")
 
+    private val newFolder = File(folder.path + "-new")
+    private var pickedFolder = newFolder
+
+    private val pickerOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?
+            ) {
+                val relative = pickedFolder.relativeTo(Environment.getExternalStorageDirectory()).path
+                val uri = DocumentsContract.buildTreeDocumentUri(
+                    "com.android.externalstorage.documents",
+                    "primary:$relative"
+                )
+                dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(uri))
+            }
+        }
+    }
+
     private fun tokens() = KeystoreTokenStore(File(dir, "tokens"), keyAlias)
 
-    private fun newRepository() = RepoRepository(RepoStore(File(dir, "repos.json")), tokens())
+    private fun newRepository() =
+        RepoRepository(RepoStore(File(dir, "repos.json")), tokens(), workingCopy = GitWorkingCopyCheck())
 
     @Before
     fun setUp() {
@@ -83,6 +124,7 @@ class EditRemoveRepoFlowTest {
     fun cleanUp() {
         dir.deleteRecursively()
         folder.deleteRecursively()
+        newFolder.deleteRecursively()
         KeyStore.getInstance(KeystoreTokenStore.ANDROID_KEYSTORE).apply { load(null) }.deleteEntry(keyAlias)
     }
 
@@ -97,7 +139,11 @@ class EditRemoveRepoFlowTest {
 
     private fun start() {
         val model = RepoViewModel(newRepository(), NoSync)
-        compose.setContent { App(model, onOpenAccessSettings = {}) }
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickerOwner) {
+                App(model, onOpenAccessSettings = {})
+            }
+        }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("notes")).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -109,13 +155,13 @@ class EditRemoveRepoFlowTest {
         compose.onAllNodes(hasText(context.getString(R.string.list_empty))).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun editChangesNameBranchTokenAndStrategyButNotUrlAndFolder() {
+    fun editChangesNameBranchTokenAndStrategyButNotUrl() {
         val repo = synchronizedRepo()
         start()
 
         compose.editTheRepo()
         compose.onNodeWithTag(TAG_URL).assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false))
-        compose.onNodeWithTag(TAG_CHOOSE_FOLDER).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_CHOOSE_FOLDER).assertExists()
         compose.onNodeWithText(folder.path).assertExists()
         // The saved token is never shown again.
         compose.onNodeWithTag(
@@ -161,6 +207,77 @@ class EditRemoveRepoFlowTest {
         assertEquals(repo.copy(customName = "Notes"), newRepository().list().single())
         assertEquals(oldToken, tokens().read(repo.id))
         assertLogcatHasNoToken()
+    }
+
+    /** Files of the previous folder, to check that moving the repository leaves them as they are. */
+    private fun oldFolderWithFiles(): Map<String, String> {
+        assertTrue(File(folder, "sub").mkdirs())
+        File(folder, "README.md").writeText("# notes\n")
+        File(folder, "sub/page.md").writeText("page\n")
+        return snapshot(folder)
+    }
+
+    /** Opens the edit of the first repository of the list, chooses [pickedFolder] and saves. */
+    private fun chooseNewFolderAndSave() {
+        compose.onAllNodesWithTag(TAG_REPO)[0].swipeRowLeft()
+        compose.onNodeWithTag(TAG_EDIT).performClick()
+        compose.onNodeWithTag(TAG_CHOOSE_FOLDER).performScrollTo().performClick()
+        compose.onNodeWithTag(TAG_FOLDER).assertTextEquals(pickedFolder.path)
+        compose.onNodeWithTag(TAG_SAVE).performScrollTo().performClick()
+    }
+
+    @Test
+    fun aNewFolderWithTheWorkingCopyIsAdoptedAndTheOldFilesStay() {
+        val before = oldFolderWithFiles()
+        Git.init().setDirectory(newFolder).setInitialBranch("main").call().use { git ->
+            git.repository.config.apply { setString("remote", "origin", "url", "https://github.com/me/notes.git") }
+                .save()
+            File(newFolder, "README.md").writeText("copy\n")
+            git.add().addFilepattern(".").call()
+            git.commit().setMessage("first").setSign(false).call()
+        }
+        val repo = synchronizedRepo()
+        start()
+
+        chooseNewFolderAndSave()
+
+        waitForList()
+        compose.onNodeWithText(context.getString(R.string.sync_never)).assertExists()
+        val saved = newRepository().list().single()
+        assertEquals(repo.copy(folder = newFolder.path, lastSync = SyncResult.Never, cloned = true), saved)
+        assertEquals(before, snapshot(folder))
+        assertEquals(oldToken, tokens().read(repo.id))
+        assertLogcatHasNoToken()
+    }
+
+    @Test
+    fun aNewFolderWithoutTheWorkingCopyIsToBeCloned() {
+        val before = oldFolderWithFiles()
+        assertTrue(newFolder.mkdirs())
+        File(newFolder, "other.txt").writeText("not a clone\n")
+        val repo = synchronizedRepo()
+        start()
+
+        chooseNewFolderAndSave()
+
+        waitForList()
+        val saved = newRepository().list().single()
+        assertEquals(repo.copy(folder = newFolder.path, lastSync = SyncResult.Never, cloned = false), saved)
+        assertEquals(before, snapshot(folder))
+    }
+
+    @Test
+    fun aFolderInsideAnotherRepositoryIsRefusedInTheEdit() {
+        val repo = synchronizedRepo()
+        val other = newRepository().add(NewRepo("https://github.com/me/other.git", "", newFolder.path, ""))
+        assertTrue(other is AddResult.Added)
+        pickedFolder = File(newFolder, "inside")
+        start()
+
+        chooseNewFolderAndSave()
+
+        compose.onNodeWithTag(TAG_ERROR).assertTextEquals(context.getString(R.string.error_folder_in_use))
+        assertEquals(repo, newRepository().list().first { it.id == repo.id })
     }
 
     @Test

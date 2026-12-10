@@ -112,13 +112,16 @@ class RepoRepositoryTest {
         return synced
     }
 
+    /** The repository after [edit], which must be accepted. */
+    private fun RepoRepository.edit(id: String, edit: RepoEdit) = (update(id, edit) as EditResult.Updated).repo
+
     private fun reloaded() = RepoRepository(persistence, tokens).list().single()
 
     @Test
-    fun editChangesNameBranchStrategyAndTokenButNotUrlAndFolder() {
+    fun editChangesNameBranchStrategyAndTokenButNotUrl() {
         val repo = added()
 
-        val updated = repository.update(
+        val updated = repository.edit(
             repo.id,
             RepoEdit(" My notes ", " dev ", " new-token ", PullStrategy.OVERWRITE)
         )
@@ -143,10 +146,10 @@ class RepoRepositoryTest {
         // A fresh repository reads the synchronized state set by added().
         val repository = RepoRepository(persistence, tokens)
 
-        val renamed = repository.update(repo.id, RepoEdit("Other", "main", "", PullStrategy.OVERWRITE))
+        val renamed = repository.edit(repo.id, RepoEdit("Other", "main", "", PullStrategy.OVERWRITE))
         assertEquals(SyncResult.Success(5L, true), renamed.lastSync)
 
-        val rebranched = repository.update(repo.id, RepoEdit("Other", "", "", PullStrategy.OVERWRITE))
+        val rebranched = repository.edit(repo.id, RepoEdit("Other", "", "", PullStrategy.OVERWRITE))
         assertNull(rebranched.branch)
         assertEquals(SyncResult.Never, rebranched.lastSync)
         // The folder still holds the clone: the next Sync pulls and reports another branch, it never switches.
@@ -157,7 +160,7 @@ class RepoRepositoryTest {
     fun emptyTokenKeepsTheSavedOne() {
         val repo = added()
 
-        val updated = RepoRepository(persistence, tokens).update(repo.id, RepoEdit("", "main", "  ", repo.strategy))
+        val updated = RepoRepository(persistence, tokens).edit(repo.id, RepoEdit("", "main", "  ", repo.strategy))
 
         assertTrue(updated.hasToken)
         assertEquals("old-token", tokens.read(repo.id))
@@ -168,8 +171,8 @@ class RepoRepositoryTest {
         val repo = added()
         val repository = RepoRepository(persistence, tokens)
 
-        assertNull(repository.update(repo.id, RepoEdit("  ", "main", "", repo.strategy)).customName)
-        assertNull(repository.update(repo.id, RepoEdit("notes", "main", "", repo.strategy)).customName)
+        assertNull(repository.edit(repo.id, RepoEdit("  ", "main", "", repo.strategy)).customName)
+        assertNull(repository.edit(repo.id, RepoEdit("notes", "main", "", repo.strategy)).customName)
         assertEquals("notes", reloaded().name)
     }
 
@@ -180,7 +183,7 @@ class RepoRepositoryTest {
         persistence.fail = true
 
         val error = runCatching {
-            repository.update(repo.id, RepoEdit("x", "dev", "new-token", repo.strategy))
+            repository.edit(repo.id, RepoEdit("x", "dev", "new-token", repo.strategy))
         }.exceptionOrNull()
 
         assertTrue(error is IOException)
@@ -194,7 +197,7 @@ class RepoRepositoryTest {
         val repository = RepoRepository(persistence, tokens)
         persistence.fail = true
 
-        runCatching { repository.update(repo.id, RepoEdit("", "main", "new-token", repo.strategy)) }
+        runCatching { repository.edit(repo.id, RepoEdit("", "main", "new-token", repo.strategy)) }
 
         assertTrue(tokens.tokens.isEmpty())
         assertFalse(repository.list().single().hasToken)
@@ -250,7 +253,7 @@ class RepoRepositoryTest {
         val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
         val result = SyncResult.Failure(9L, FailureReason.NETWORK)
 
-        assertEquals(result, repository.recordSync(repo.id, "main", result)?.lastSync)
+        assertEquals(result, repository.recordSync(repo.id, "main", "/f/notes", result)?.lastSync)
         assertEquals(result, reloaded().lastSync)
         assertFalse(reloaded().cloned)
     }
@@ -259,8 +262,13 @@ class RepoRepositoryTest {
     fun aSuccessfulSyncMarksTheRepositoryClonedAndAFailureKeepsIt() {
         val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
 
-        assertTrue(repository.recordSync(repo.id, "main", SyncResult.Success(9L, false))!!.cloned)
-        val failed = repository.recordSync(repo.id, "main", SyncResult.Failure(10L, FailureReason.DIVERGED))!!
+        assertTrue(repository.recordSync(repo.id, "main", "/f/notes", SyncResult.Success(9L, false))!!.cloned)
+        val failed = repository.recordSync(
+            repo.id,
+            "main",
+            "/f/notes",
+            SyncResult.Failure(10L, FailureReason.DIVERGED)
+        )!!
 
         assertTrue(failed.cloned)
         assertEquals(SyncResult.Failure(10L, FailureReason.DIVERGED), reloaded().lastSync)
@@ -271,8 +279,8 @@ class RepoRepositoryTest {
     fun recordSyncIgnoresARemovedRepositoryOrAChangedBranch() {
         val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
 
-        assertNull(repository.recordSync(repo.id, "other", SyncResult.Success(9L, false)))
-        assertNull(repository.recordSync("missing", "main", SyncResult.Success(9L, false)))
+        assertNull(repository.recordSync(repo.id, "other", "/f/notes", SyncResult.Success(9L, false)))
+        assertNull(repository.recordSync("missing", "main", "/f/notes", SyncResult.Success(9L, false)))
         assertEquals(SyncResult.Never, reloaded().lastSync)
     }
 
@@ -291,10 +299,10 @@ class RepoRepositoryTest {
         val repo = (added as AddResult.Added).repo
         assertEquals("com.notes", reloaded().launchPackage)
 
-        repository.update(repo.id, RepoEdit("", "", "", repo.strategy, "com.other"))
+        repository.edit(repo.id, RepoEdit("", "", "", repo.strategy, "com.other"))
         assertEquals("com.other", reloaded().launchPackage)
 
-        val removed = repository.update(repo.id, RepoEdit("", "", "", repo.strategy, null))
+        val removed = repository.edit(repo.id, RepoEdit("", "", "", repo.strategy, null))
         assertNull(removed.launchPackage)
         assertNull(reloaded().launchPackage)
     }
@@ -302,10 +310,91 @@ class RepoRepositoryTest {
     @Test
     fun changingTheAppToLaunchKeepsTheLastSynchronization() {
         val repo = added()
-        repository.recordSync(repo.id, "main", SyncResult.Success(1L, false))
+        repository.recordSync(repo.id, "main", "/f/notes", SyncResult.Success(1L, false))
 
-        val updated = repository.update(repo.id, RepoEdit("", "main", "", repo.strategy, "com.notes"))
+        val updated = repository.edit(repo.id, RepoEdit("", "main", "", repo.strategy, "com.notes"))
 
         assertEquals(SyncResult.Success(1L, false), updated.lastSync)
+    }
+
+    @Test
+    fun recordSyncIgnoresAChangedFolder() {
+        val repo = (repository.add(NewRepo("https://h/notes.git", "main", "/f/notes", "")) as AddResult.Added).repo
+
+        assertNull(repository.recordSync(repo.id, "main", "/f/old", SyncResult.Success(9L, false)))
+        assertEquals(SyncResult.Never, reloaded().lastSync)
+    }
+
+    /** Folders that already hold the working copy of their URL and branch, for [WorkingCopyCheck]. */
+    private val workingCopies = mutableSetOf<Triple<String, String?, String>>()
+    private val checked = mutableListOf<String>()
+    private val checking = RepoRepository(persistence, tokens, { url, branch, folder ->
+        checked += folder
+        Triple(url, branch, folder) in workingCopies
+    }) { "id${next++}" }
+
+    @Test
+    fun aNewFolderWithTheWorkingCopyIsAdoptedAsClonedAndNeverSynchronized() {
+        val repo = added()
+        workingCopies += Triple(repo.url, "main", "/f/moved")
+
+        val moved = checking.edit(repo.id, RepoEdit("", "main", "", repo.strategy, folder = "/f/moved"))
+
+        assertEquals(repo.copy(folder = "/f/moved", lastSync = SyncResult.Never, cloned = true), moved)
+        assertEquals(moved, reloaded())
+        assertEquals(listOf("/f/moved"), checked)
+    }
+
+    @Test
+    fun aNewFolderWithoutTheWorkingCopyIsNotCloned() {
+        val repo = added()
+        // Same folder content but another branch: not the working copy of the repository.
+        workingCopies += Triple(repo.url, "dev", "/f/empty")
+
+        val moved = checking.edit(repo.id, RepoEdit("", "main", "", repo.strategy, folder = "/f/empty"))
+
+        assertEquals(repo.copy(folder = "/f/empty", lastSync = SyncResult.Never, cloned = false), moved)
+    }
+
+    @Test
+    fun aNewFolderIsCheckedWithTheNewBranch() {
+        val repo = added()
+        workingCopies += Triple(repo.url, null, "/f/moved")
+
+        assertTrue(checking.edit(repo.id, RepoEdit("", "", "", repo.strategy, folder = "/f/moved")).cloned)
+    }
+
+    @Test
+    fun aNewFolderUsedByAnotherRepositoryIsRejectedAndNothingChanges() {
+        val repo = added()
+        checking.add(NewRepo("https://h/other.git", "", "/f/other", ""))
+        val before = persistence.saved
+
+        listOf("/f/other", "/f/other/sub", "/f").forEach { folder ->
+            val result = checking.update(repo.id, RepoEdit("", "main", "", repo.strategy, folder = folder))
+            assertEquals(EditResult.Rejected(ValidationError.FOLDER_IN_USE), result)
+        }
+        assertEquals(before, persistence.saved)
+        assertTrue(checked.isEmpty())
+    }
+
+    @Test
+    fun aFolderInsideItsOwnPreviousFolderIsAccepted() {
+        val repo = added()
+
+        val moved = checking.edit(repo.id, RepoEdit("", "main", "", repo.strategy, folder = "/f/notes/sub"))
+
+        assertEquals("/f/notes/sub", moved.folder)
+    }
+
+    @Test
+    fun savingTheSameFolderKeepsClonedAndLastSynchronization() {
+        val repo = added().copy(cloned = true)
+        persistence.saved = listOf(repo)
+
+        val same = checking.edit(repo.id, RepoEdit("", "main", "", repo.strategy, folder = repo.folder))
+
+        assertEquals(repo, same)
+        assertTrue(checked.isEmpty())
     }
 }

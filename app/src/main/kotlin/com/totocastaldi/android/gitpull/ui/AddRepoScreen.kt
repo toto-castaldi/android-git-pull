@@ -38,8 +38,9 @@ import com.totocastaldi.android.gitpull.repo.PullStrategy
 import com.totocastaldi.android.gitpull.repo.ValidationError
 
 /**
- * Form to add a repository (REQ-REPO-002) or to edit one (REQ-REPO-003): when editing, URL and folder are
- * read only and the token can be removed. The repository is removed from its row of the list (REQ-REPO-003).
+ * Form to add a repository (REQ-REPO-002) or to edit one (REQ-REPO-003): when editing, the URL is read only,
+ * the folder can be chosen again and the token can be removed. The repository is removed from its row of the list
+ * (REQ-REPO-003).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +89,7 @@ private fun TextFields(form: AddRepoForm, token: TextFieldState, actions: AddRep
             modifier = Modifier.fillMaxWidth().testTag(TAG_NAME)
         )
     }
-    // URL and folder do not change after adding (REQ-REPO-003).
+    // The URL does not change after adding (REQ-REPO-003).
     OutlinedTextField(
         value = form.url,
         onValueChange = { actions.onChange(form.copy(url = it, error = null)) },
@@ -113,11 +114,11 @@ private fun TextFields(form: AddRepoForm, token: TextFieldState, actions: AddRep
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.testTag(TAG_FOLDER)
     )
-    if (!form.editing) {
-        OutlinedButton(onClick = actions.onChooseFolder, modifier = Modifier.testTag(TAG_CHOOSE_FOLDER)) {
-            Text(stringResource(R.string.action_choose_folder))
-        }
-    }
+    OutlinedButton(
+        onClick = actions.onChooseFolder,
+        enabled = !form.saving,
+        modifier = Modifier.testTag(TAG_CHOOSE_FOLDER)
+    ) { Text(stringResource(R.string.action_choose_folder)) }
     // Password keyboard: no autocorrection, suggestions or learning of what is typed (security.md); the
     // secure field also hides the text and blocks copying it.
     OutlinedSecureTextField(

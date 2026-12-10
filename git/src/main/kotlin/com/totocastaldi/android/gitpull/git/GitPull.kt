@@ -1,8 +1,6 @@
 package com.totocastaldi.android.gitpull.git
 
 import java.io.File
-import java.io.IOException
-import java.net.URISyntaxException
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.MergeCommand.FastForwardMode
 import org.eclipse.jgit.api.MergeResult.MergeStatus
@@ -11,7 +9,6 @@ import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.transport.RefSpec
-import org.eclipse.jgit.transport.URIish
 
 /**
  * Pull of a cloned working copy (docs/design/invariants.md). The folder must hold a git repository whose origin
@@ -23,37 +20,17 @@ import org.eclipse.jgit.transport.URIish
 internal class GitPull(private val timeoutSeconds: Int) {
     @Suppress("TooGenericExceptionCaught") // Every failure of JGit becomes a typed result.
     fun run(request: PullRequest): GitResult = try {
-        open(File(request.folder))?.use { pull(it, request) } ?: GitResult.Failure(GitFailure.STORAGE)
+        WorkingCopy.open(File(request.folder))?.use { pull(it, request) } ?: GitResult.Failure(GitFailure.STORAGE)
     } catch (e: Exception) {
         GitResult.Failure(GitErrors.reasonOf(e))
     }
 
-    /** The repository of the working copy [folder], or null if `.git` is missing or is not a repository. */
-    @Suppress("SwallowedException") // A folder that is not a repository is a storage failure, not an error.
-    private fun open(folder: File): Git? {
-        if (!File(folder, Constants.DOT_GIT).isDirectory) return null
-        return try {
-            Git.open(folder).takeIf { it.repository.objectDatabase.exists() && !it.repository.isBare }
-        } catch (_: IOException) {
-            null
-        }
-    }
-
     private fun pull(git: Git, request: PullRequest): GitResult {
-        val branch = git.repository.fullBranch?.takeIf { it.startsWith(Constants.R_HEADS) }
-            ?.removePrefix(Constants.R_HEADS)
+        val branch = WorkingCopy.branchOf(git.repository)
         // Computed before the fetch: a copy with changes is never touched in fast-forward mode.
         val clean by lazy { git.status().call().isClean }
-        val refusal = when {
-            !sameUrl(git.repository.config.getString(REMOTE, ORIGIN, URL), request.url) ->
-                GitFailure.REMOTE_OR_BRANCH_NOT_FOUND
-
-            branch == null || (request.branch != null && request.branch != branch) -> GitFailure.WRONG_BRANCH
-
-            request.mode == PullMode.FAST_FORWARD_ONLY && !clean -> GitFailure.LOCAL_CHANGES
-
-            else -> null
-        }
+        val refusal = WorkingCopy.refusal(git.repository, request.url, request.branch)
+            ?: if (request.mode == PullMode.FAST_FORWARD_ONLY && !clean) GitFailure.LOCAL_CHANGES else null
         return if (refusal != null || branch == null) {
             GitResult.Failure(refusal ?: GitFailure.WRONG_BRANCH)
         } else {
@@ -63,9 +40,9 @@ internal class GitPull(private val timeoutSeconds: Int) {
 
     private fun update(git: Git, request: PullRequest, branch: String, wasClean: Boolean): GitResult {
         val head = git.repository.resolve(Constants.HEAD)
-        val remoteRef = "${Constants.R_REMOTES}$ORIGIN/$branch"
+        val remoteRef = "${Constants.R_REMOTES}${WorkingCopy.ORIGIN}/$branch"
         git.fetch()
-            .setRemote(ORIGIN)
+            .setRemote(WorkingCopy.ORIGIN)
             .setRefSpecs(RefSpec("+${Constants.R_HEADS}$branch:$remoteRef"))
             .setTimeout(timeoutSeconds)
             .authenticate(request.token)
@@ -99,19 +76,5 @@ internal class GitPull(private val timeoutSeconds: Int) {
         git.reset().setMode(ResetType.HARD).setRef(remote.name).call()
         git.clean().setCleanDirectories(true).setIgnore(true).setForce(true).call()
         return GitResult.Success(upToDate = wasClean && head == remote)
-    }
-
-    /** Whether [origin] is [url], as JGit writes it in `.git/config` when it clones (a [URIish]). */
-    @Suppress("SwallowedException") // A URL that cannot be parsed is not the configured one.
-    private fun sameUrl(origin: String?, url: String): Boolean = origin != null && try {
-        URIish(origin) == URIish(url)
-    } catch (_: URISyntaxException) {
-        false
-    }
-
-    private companion object {
-        const val REMOTE = "remote"
-        const val ORIGIN = "origin"
-        const val URL = "url"
     }
 }
