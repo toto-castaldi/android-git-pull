@@ -1,7 +1,7 @@
 [versions]
 # versionName of the app: the backlog version, updated at every release; versionCode is derived from it
 # (app/build.gradle.kts).
-app-version = "0.1.0"
+app-version = "0.2.0"
 jdk = "21"
 # API level of the reference Pixel 11 Pro (adb shell getprop ro.build.version.sdk); compileSdk minor release
 # required by AndroidX.
