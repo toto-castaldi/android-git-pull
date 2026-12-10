@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-013-scorciatoia-home-sync-e-apri-app",
   "dependencies": [],
   "requirements": [
@@ -28,5 +28,13 @@
     "Cambiare nome o app del repository aggiorna icona ed etichetta della scorciatoia; rimuoverlo o togliergli l'app la disattiva e toccarla mostra un messaggio che spiega che il repository non è più disponibile. L'icona di Git Pull nel launcher non cambia e apre sempre l'elenco.",
     "Nessun token né URL con credenziali nell'intent della scorciatoia (solo l'identificativo del repository) né nel logcat; i testi nuovi sono in inglese e italiano.",
     "Test unitari JVM coprono la decisione di avvio (successo, fallimento, app assente) e l'aggiornamento o la disattivazione delle scorciatoie dopo modifica e rimozione; il flusso è verificato sul Pixel 11 Pro con l'app di debug, con un repository pubblico reale e Obsidian, anche in modalità aereo."
-  ]
+  ],
+  "outcome": "Scorciatoie 'Sync e apri' sulla Home: icona 'Add to Home screen' nella riga di un repository con app (requestPinShortcut, icona dell'app con badge sync, nome del repository); ShortcutActivity non esportata in un task proprio che esegue il Sync con la strategia, registra l'esito, avvia l'app dopo un successo e dopo un fallimento mostra il motivo e il pulsante 'Open <app>'; gestisce accesso a tutti i file mancante, scorciatoia non disponibile e app non apribile; HomeShortcuts.reconcile aggiorna o disattiva le scorciatoie dopo modifica e rimozione; RunningSyncs condiviso tra elenco e scorciatoie. Verificato: gate (ktlint, detekt, lint, compile, test JVM, assembleDebug) OK; test JVM LaunchAfterSyncTest, ShortcutPlanTest, ShortcutViewModelTest, RepoViewModelSyncTest; scripts/with-device.sh ./gradlew connectedDebugAndroidTest sul Pixel 11 Pro: 61 test passati, tra cui ShortcutScreenTest e RepoRowActionsTest.addToHomeScreenIsShownOnlyForARepositoryWithAnApp. Il flusso con il launcher reale (pin, tocco, modalità aereo, modifica e rimozione) è una verifica manuale sul Pixel con l'app di debug.",
+  "manual_checks": [
+    "Pin e successo: in 'Git Pull debug', con un repository pubblico reale con Obsidian come app, scorri a sinistra la riga: compare l'icona 'Add to Home screen' (assente su un repository senza app); toccala e conferma: sulla Home compare l'icona di Obsidian con il badge di sync e il nome del repository. Tocca la scorciatoia: schermata con nome e avanzamento, poi si apre Obsidian senza vedere l'elenco; riaprendo Git Pull debug la riga mostra l'esito appena registrato.",
+    "Fallimento: in modalità aereo tocca la scorciatoia: la schermata mostra 'Sync failed: network error' e il pulsante 'Open Obsidian' (in italiano 'Apri Obsidian'); Obsidian si apre solo toccando il pulsante; nell'elenco il repository risulta fallito per errore di rete.",
+    "Allineamento: rinomina il repository o cambiagli app: etichetta e icona della scorciatoia si aggiornano; togli l'app o rimuovi il repository: la scorciatoia appare disattivata e toccarla mostra il messaggio che non è più disponibile. L'icona 'Git Pull debug' nel launcher resta uguale e apre l'elenco."
+  ],
+  "changelog": "Added: scorciatoia sulla schermata Home che sincronizza un repository e apre la sua app con un tocco",
+  "closed_at": "2026-12-10"
 }
