@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "us/US-013-scorciatoia-home-sync-e-apri-app",
   "dependencies": [],
   "requirements": [
     "REQ-SYNC-005",
