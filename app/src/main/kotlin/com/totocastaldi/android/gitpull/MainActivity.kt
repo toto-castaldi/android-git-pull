@@ -43,6 +43,7 @@ import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.settings.AppLanguageStore
+import com.totocastaldi.android.gitpull.shortcut.rememberHomeShortcuts
 import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
@@ -67,8 +68,11 @@ class MainActivity : ComponentActivity() {
         val app = application as GitPullApp
         setContent {
             MaterialTheme {
-                val model: RepoViewModel =
-                    viewModel(factory = viewModelFactory { initializer { RepoViewModel(app.repository, app.syncer) } })
+                val model: RepoViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer { RepoViewModel(app.repository, app.syncer, io = app.io, running = app.running) }
+                    }
+                )
                 App(model, onOpenAccessSettings = ::openAllFilesAccessSettings)
             }
         }
@@ -94,11 +98,13 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     var askAccess by rememberSaveable { mutableStateOf(!Environment.isExternalStorageManager()) }
 
     LaunchRequestedApp(state.launch, model::launchHandled)
+    val onPin = rememberHomeShortcuts(state.loaded, state.repos)
 
-    // At start and when coming back from the settings (ADR-001).
+    // At start and when coming back from the settings (ADR-001) or from a shortcut that recorded a Sync.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasAccess = Environment.isExternalStorageManager()
         if (hasAccess) askAccess = false
+        model.refresh()
     }
 
     // Before adding and before saving: without the permission the user is asked to grant it.
@@ -134,7 +140,7 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                 onSyncAll = { if (requireAccess()) model.syncAll() },
                 onMessageShown = model::messageShown,
                 onOpenSettings = { settings = true },
-                repo = rowActions(model, requireAccess) { repo ->
+                repo = rowActions(model, requireAccess, onPin) { repo ->
                     form = AddRepoForm.of(repo)
                     token.clearText()
                     adding = true
@@ -165,11 +171,20 @@ private fun LanguageSettings(onBack: () -> Unit) {
     )
 }
 
-/** Actions of a row: Sync, only with all files access (ADR-001), Edit and Remove (REQ-REPO-003). */
-private fun rowActions(model: RepoViewModel, requireAccess: () -> Boolean, onEdit: (RepoConfig) -> Unit) = RepoActions(
+/**
+ * Actions of a row: Sync, only with all files access (ADR-001), Edit and Remove (REQ-REPO-003), "Add to Home screen"
+ * (REQ-SYNC-005).
+ */
+private fun rowActions(
+    model: RepoViewModel,
+    requireAccess: () -> Boolean,
+    onPin: (RepoConfig) -> Unit,
+    onEdit: (RepoConfig) -> Unit
+) = RepoActions(
     onSync = { repo -> if (requireAccess()) model.sync(repo.id) },
     onEdit = onEdit,
-    onRemove = { repo -> model.remove(repo.id) }
+    onRemove = { repo -> model.remove(repo.id) },
+    onPin = onPin
 )
 
 /** Starts the app requested after a successful Sync of a row (REQ-SYNC-004) and tells whether it started. */

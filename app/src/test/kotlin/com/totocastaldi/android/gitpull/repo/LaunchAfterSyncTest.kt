@@ -38,4 +38,27 @@ class LaunchAfterSyncTest {
         assertNull(LaunchAfterSync.packageToLaunch(withApp, GitResult.Success(false), SyncTrigger.UPDATE_ALL))
         assertNull(LaunchAfterSync.packageToLaunch(withApp, GitResult.Success(true), SyncTrigger.UPDATE_ALL))
     }
+
+    @Test
+    fun aShortcutStartsTheChosenAppAfterASuccess() {
+        assertEquals(
+            "com.notes",
+            LaunchAfterSync.packageToLaunch(withApp, GitResult.Success(false), SyncTrigger.SHORTCUT)
+        )
+    }
+
+    @Test
+    fun aShortcutStartsTheChosenAppAlsoAfterAFailure() {
+        GitFailure.entries.forEach {
+            assertEquals(
+                "com.notes",
+                LaunchAfterSync.packageToLaunch(withApp, GitResult.Failure(it), SyncTrigger.SHORTCUT)
+            )
+        }
+    }
+
+    @Test
+    fun aShortcutWithoutAChosenAppStartsNoApp() {
+        assertNull(LaunchAfterSync.packageToLaunch(withoutApp, GitResult.Success(false), SyncTrigger.SHORTCUT))
+    }
 }

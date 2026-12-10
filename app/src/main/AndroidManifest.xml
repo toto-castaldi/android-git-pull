@@ -48,6 +48,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Opened by the "Sync and open" shortcuts pinned to the Home screen (REQ-SYNC-005): not exported, since the
+             launcher starts shortcut intents on behalf of the app; its own task, left out of the recent apps, so
+             that the list is never shown. -->
+        <activity
+            android:name=".shortcut.ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
     </application>
 
 </manifest>

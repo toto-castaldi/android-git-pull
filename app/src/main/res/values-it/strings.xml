@@ -95,4 +95,14 @@
     <string name="permission_text">Git Pull clona e aggiorna i repository in cartelle della memoria condivisa che le altre app possono leggere. Consenti \"Accesso a tutti i file\" per Git Pull nelle impostazioni.</string>
     <string name="permission_open_settings">Apri impostazioni</string>
     <string name="permission_later">Non ora</string>
+
+    <!-- Scorciatoie "Sync e apri" (REQ-SYNC-005) -->
+    <string name="action_add_to_home">Aggiungi alla schermata Home</string>
+    <string name="action_close">Chiudi</string>
+    <string name="shortcut_sync_failed">Sync non riuscito: %1$s</string>
+    <string name="shortcut_already_syncing">È già in corso un Sync di questo repository.</string>
+    <string name="shortcut_open_app">Apri %1$s</string>
+    <string name="shortcut_permission_text">Per sincronizzare questo repository Git Pull ha bisogno di \"Accesso a tutti i file\". Consentilo nelle impostazioni, poi torna qui.</string>
+    <string name="shortcut_unavailable">Questa scorciatoia non è più disponibile: il repository è stato rimosso o non ha più un\'app da aprire.</string>
+    <string name="shortcut_launch_failed">Non è stato possibile aprire l\'app scelta per %1$s: non è installata o non si può avviare.</string>
 </resources>

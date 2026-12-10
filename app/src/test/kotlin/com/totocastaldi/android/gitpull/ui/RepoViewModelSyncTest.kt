@@ -10,6 +10,7 @@ import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoPersistence
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
+import com.totocastaldi.android.gitpull.repo.RunningSyncs
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.repo.TokenStore
 import com.totocastaldi.android.gitpull.repo.ValidationError
@@ -122,6 +123,34 @@ class RepoViewModelSyncTest {
 
         assertEquals(1, syncer.calls.size)
         assertEquals(SyncResult.Failure(NOW, FailureReason.NETWORK), model.state.value.repos.single().lastSync)
+    }
+
+    @Test
+    fun aSyncOfTheRowIsIgnoredWhileAShortcutSynchronizesTheRepository() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git")
+        val running = RunningSyncs()
+        val model = RepoViewModel(repository, syncer, io = dispatcher, now = { NOW }, running = running)
+        advanceUntilIdle()
+        running.tryStart(repo.id)
+
+        model.sync(repo.id)
+        advanceUntilIdle()
+
+        assertTrue(syncer.calls.isEmpty())
+        assertTrue(model.state.value.syncing.isEmpty())
+        running.finish(repo.id)
+    }
+
+    @Test
+    fun theListShowsTheOutcomeRecordedByAShortcutWhenRefreshed() = runTest(dispatcher) {
+        val repo = add("https://h/notes.git")
+        val model = model()
+        repository.recordSync(repo.id, null, repo.folder, SyncResult.Success(NOW, true))
+
+        model.refresh()
+        advanceUntilIdle()
+
+        assertEquals(SyncResult.Success(NOW, true), model.state.value.repos.single().lastSync)
     }
 
     @Test
