@@ -29,6 +29,7 @@
   "manual_checks": [
     "Sul Pixel, nell'app di debug, menù ⋮ > Settings > English: tutta l'interfaccia passa subito all'inglese; poi Impostazioni di Android > App > Git Pull debug > Lingua mostra English; scegliendo lì Italiano e riaprendo l'app, Settings indica Italiano; infine tornare a System default."
   ],
+  "manual_check_result": "L'utente sull'app di debug: menù ⋮ > Settings > English ha portato subito l'interfaccia in inglese; Impostazioni di Android > App > Git Pull debug > Lingua mostrava English; scegliendo lì Italiano e riaprendo l'app Settings indicava Italiano; poi è tornata a System default.",
   "changelog": "Added: menù ⋮ con la schermata Settings per scegliere la lingua dell'app (predefinita di sistema, inglese, italiano)",
   "closed_at": "2026-12-10"
 }
