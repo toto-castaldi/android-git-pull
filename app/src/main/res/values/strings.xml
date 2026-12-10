@@ -95,4 +95,14 @@
     <string name="permission_text">Git Pull clones and updates repositories in folders of the shared storage that other apps can read. Allow \"All files access\" for Git Pull in the settings.</string>
     <string name="permission_open_settings">Open settings</string>
     <string name="permission_later">Not now</string>
+
+    <!-- "Sync and open" shortcuts (REQ-SYNC-005) -->
+    <string name="action_add_to_home">Add to Home screen</string>
+    <string name="action_close">Close</string>
+    <string name="shortcut_sync_failed">Sync failed: %1$s</string>
+    <string name="shortcut_already_syncing">A Sync of this repository is already running.</string>
+    <string name="shortcut_open_app">Open %1$s</string>
+    <string name="shortcut_permission_text">Git Pull needs \"All files access\" to sync this repository. Allow it in the settings, then come back here.</string>
+    <string name="shortcut_unavailable">This shortcut is no longer available: its repository was removed or no longer has an app to open.</string>
+    <string name="shortcut_launch_failed">The app chosen for %1$s could not be opened: it is not installed or cannot be launched.</string>
 </resources>

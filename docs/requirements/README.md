@@ -33,7 +33,7 @@ Le capacità già realizzate sono descritte dai requisiti `REQ-*`.
 - Icona dell'app da avviare dopo il sync nella riga del repository che ne ha una (REQ-REPO-001, REQ-SYNC-004).
 - Cambio della cartella locale di un repository dalla modifica, senza toccare i file della cartella precedente (REQ-REPO-003).
 - Aggiunta di un repository dal pulsante con l'icona "+" in basso nell'elenco (REQ-REPO-002).
-- Scorciatoie "Sync e apri" di un repository con un'app scelta, sulla schermata Home e nel menù del launcher dell'icona di Git Pull: un tocco sincronizza il repository e apre l'app, anche se la sincronizzazione fallisce (REQ-SYNC-005, REQ-SYNC-004, REQ-REPO-001).
+- Scorciatoie "Sync e apri" di un repository con un'app scelta, sulla schermata Home e nel menù del launcher dell'icona di Git Pull: un tocco sincronizza il repository e apre l'app, anche se la sincronizzazione fallisce (dopo il motivo, con il pulsante "Apri <app>") (REQ-SYNC-005, REQ-SYNC-004, REQ-REPO-001).
 - Schermata "Settings" aperta dal menù ⋮ dell'elenco, con la scelta della lingua dell'interfaccia tra predefinita di sistema, inglese e italiano (REQ-SET-001, REQ-NFR-002).
 - Icona dell'app di debug diversa da quella dell'app ufficiale, a colori e con le icone a tema (REQ-NFR-007).
 - APK release firmato pubblicato su GitHub Releases, con una pre-release dell'ultimo `main` aggiornata a ogni merge (REQ-NFR-006).

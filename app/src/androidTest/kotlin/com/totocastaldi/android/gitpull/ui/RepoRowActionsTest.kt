@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -38,6 +39,7 @@ class RepoRowActionsTest {
     private val synced = mutableListOf<String>()
     private val edited = mutableListOf<String>()
     private val removed = mutableListOf<String>()
+    private val pinned = mutableListOf<String>()
     private var state by mutableStateOf(RepoListState(loaded = true, repos = repos))
 
     private fun start() = compose.setContent {
@@ -49,10 +51,12 @@ class RepoRowActionsTest {
                 onOpenAccessSettings = {},
                 onSyncAll = {},
                 onMessageShown = {},
-                repo = RepoActions(onSync = { synced += it.id }, onEdit = { edited += it.id }, onRemove = {
-                    removed +=
-                        it.id
-                })
+                repo = RepoActions(
+                    onSync = { synced += it.id },
+                    onEdit = { edited += it.id },
+                    onRemove = { removed += it.id },
+                    onPin = { pinned += it.id }
+                )
             )
         )
     }
@@ -194,5 +198,22 @@ class RepoRowActionsTest {
         compose.waitForIdle()
 
         assertEquals(0, iconsShown())
+    }
+
+    @Test
+    fun addToHomeScreenIsShownOnlyForARepositoryWithAnApp() {
+        state = state.copy(repos = listOf(repos[0], repos[1].copy(launchPackage = "com.example.absent")))
+        start()
+
+        row(0).swipeRowLeft()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithTag(TAG_ADD_TO_HOME).fetchSemanticsNodes().size)
+
+        row(1).swipeRowLeft()
+        compose.onNodeWithTag(TAG_ADD_TO_HOME)
+            .assertContentDescriptionEquals(context.getString(R.string.action_add_to_home))
+            .performClick()
+        assertEquals(listOf("r2"), pinned)
+        assertTrue(synced.isEmpty())
     }
 }

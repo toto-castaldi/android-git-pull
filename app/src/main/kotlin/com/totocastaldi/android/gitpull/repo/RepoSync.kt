@@ -43,7 +43,7 @@ fun GitResult.toSyncResult(time: Long): SyncResult = when (this) {
     is GitResult.Failure -> SyncResult.Failure(time, reason.toFailureReason())
 }
 
-private fun GitFailure.toFailureReason(): FailureReason = when (this) {
+fun GitFailure.toFailureReason(): FailureReason = when (this) {
     GitFailure.NETWORK -> FailureReason.NETWORK
     GitFailure.AUTHENTICATION -> FailureReason.AUTHENTICATION
     GitFailure.REMOTE_OR_BRANCH_NOT_FOUND -> FailureReason.REMOTE_OR_BRANCH_NOT_FOUND

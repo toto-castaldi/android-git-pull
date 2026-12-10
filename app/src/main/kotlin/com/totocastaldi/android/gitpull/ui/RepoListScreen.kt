@@ -163,6 +163,14 @@ private fun RepoItem(repo: RepoConfig, state: RepoListState, selection: RowSelec
             onRemove = {
                 selection.open = null
                 selection.removing = repo.id
+            },
+            onPin = if (repo.launchPackage != null) {
+                {
+                    selection.open = null
+                    actions.onPin(repo)
+                }
+            } else {
+                null
             }
         )
     ) {
@@ -187,11 +195,15 @@ class RepoListActions(
     val onOpenSettings: () -> Unit = {}
 )
 
-/** The actions of a row: Sync on a tap, Edit and Remove from the icons shown by a swipe (REQ-REPO-003). */
+/**
+ * The actions of a row: Sync on a tap, Edit and Remove from the icons shown by a swipe (REQ-REPO-003), and "Add to
+ * Home screen" for a repository with an app (REQ-SYNC-005).
+ */
 class RepoActions(
     val onSync: (RepoConfig) -> Unit,
     val onEdit: (RepoConfig) -> Unit,
-    val onRemove: (RepoConfig) -> Unit
+    val onRemove: (RepoConfig) -> Unit,
+    val onPin: (RepoConfig) -> Unit = {}
 )
 
 /**
@@ -334,7 +346,7 @@ private fun syncText(result: SyncResult): String = when (result) {
 private fun formatTime(time: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
 
-private fun reasonLabel(reason: FailureReason): Int = when (reason) {
+internal fun reasonLabel(reason: FailureReason): Int = when (reason) {
     FailureReason.NETWORK -> R.string.reason_network
     FailureReason.AUTHENTICATION -> R.string.reason_authentication
     FailureReason.REMOTE_OR_BRANCH_NOT_FOUND -> R.string.reason_remote_or_branch_not_found
