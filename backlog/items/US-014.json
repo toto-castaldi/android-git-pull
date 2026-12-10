@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-014-voci-sync-e-apri-menu-launcher",
   "dependencies": [
     "US-013"
   ],
@@ -22,5 +23,13 @@
     "Toccare una voce ha lo stesso comportamento della scorciatoia sulla schermata Home (Sync, esito registrato, avvio dell'app anche dopo un fallimento).",
     "Aggiungere, modificare o rimuovere un repository, o cambiarne l'app, aggiorna le voci del menù al successivo ritorno in primo piano o salvataggio; un repository senza app non ha voce.",
     "Test unitari JVM coprono il calcolo dell'elenco delle voci dalla configurazione; il menù è verificato sul Pixel 11 Pro con l'app di debug."
-  ]
+  ],
+  "outcome": "Voci del menù del launcher come scorciatoie dinamiche: ShortcutPlan.menu calcola i repository con app nell'ordine dell'elenco fino a getMaxShortcutCountPerActivity e se vanno riscritte; HomeShortcuts.reconcile, dopo le scorciatoie fissate, le imposta con setDynamicShortcuts (stesso id, etichetta, icona con segno di sync e intent verso ShortcutActivity della scorciatoia Home, rank = posizione) solo se cambiate, a ogni cambio dell'elenco (caricamento, ritorno in primo piano con configurazione cambiata, aggiunta, modifica, rimozione). Test JVM in ShortcutPlanTest (ordine, massimo, repository senza app, voci già allineate, cambio di ordine/nome/app, aggiunta e rimozione). Gate verde. Sul Pixel 11 Pro con l'app di debug: dumpsys shortcut mostra la scorciatoia dinamica main-obsidian-vault (rank 0); pressione lunga sull'icona e tocco della voce lasciati come verifica manuale. Nessun nuovo log né dipendenza.",
+  "manual_checks": [
+    "Sul Pixel tieni premuta l'icona \"Git Pull debug\" nel launcher: il menù mostra la voce main-obsidian-vault con l'icona di Obsidian e il segno di sync; toccarla apre la schermata di Git Pull, esegue il Sync, registra l'esito e avvia Obsidian (o, se fallisce, mostra il motivo e \"Apri Obsidian\").",
+    "Togli l'app al repository (o rinominalo) dalla modifica e torna al launcher: la voce del menù sparisce (o cambia nome); rimettendo l'app ricompare."
+  ],
+  "manual_check_result": "L'utente sul Pixel: pressione lunga su Git Pull debug mostra la voce main-obsidian-vault con l'icona di Obsidian e il segno di sync; il tocco esegue il Sync e avvia Obsidian; la voce segue rimozione, cambio di nome e nuova scelta dell'app.",
+  "changelog": "Added: tenendo premuta l'icona di Git Pull, il menù offre \"Sync e apri\" per ogni repository con un'app scelta",
+  "closed_at": "2026-12-10"
 }

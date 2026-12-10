@@ -12,7 +12,10 @@ sealed interface ShortcutStart {
     data class Sync(val repo: RepoConfig, val packageName: String) : ShortcutStart
 }
 
-/** A shortcut pinned to the Home screen, as the launcher keeps it: its repository [id], label, app and state. */
+/**
+ * A shortcut as the launcher keeps it, pinned to the Home screen or in the menu of the launcher icon: its repository
+ * [id], label, app and state.
+ */
 data class PinnedShortcut(val id: String, val label: String, val packageName: String?, val enabled: Boolean)
 
 /** A change of a pinned shortcut after a change of the configuration. */
@@ -50,4 +53,17 @@ object ShortcutPlan {
                 else -> null
             }
         }
+
+    /**
+     * The entries of the menu of the launcher icon: the repositories of [repos] with an app, in the order of the list,
+     * at most [max]. Null if the [current] entries, in their order, already show them with the same label and app,
+     * since the launcher limits how often shortcuts change.
+     */
+    fun menu(current: List<PinnedShortcut>, repos: List<RepoConfig>, max: Int): List<RepoConfig>? {
+        val entries = repos.filter { it.launchPackage != null }.take(max.coerceAtLeast(0))
+        val inStep = current.size == entries.size && current.zip(entries).all { (shortcut, repo) ->
+            shortcut.id == repo.id && shortcut.label == repo.name && shortcut.packageName == repo.launchPackage
+        }
+        return entries.takeUnless { inStep }
+    }
 }
