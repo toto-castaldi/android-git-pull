@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- per ogni repository si può scegliere un'app da aprire dopo un Sync riuscito della sua riga (US-007)
+- dalla modifica si può cambiare la cartella locale di un repository; una copia git valida già presente viene adottata (US-010)
+- la riga di un repository mostra l'icona dell'app che si apre dopo il sync (US-011)
+- menù ⋮ con la schermata Settings per scegliere la lingua dell'app (predefinita di sistema, inglese, italiano) (US-012)
+- scorciatoia sulla schermata Home che sincronizza un repository e apre la sua app con un tocco (US-013)
+- tenendo premuta l'icona di Git Pull, il menù offre "Sync e apri" per ogni repository con un'app scelta (US-014)
+- pre-release next su GitHub con l'APK firmato dell'ultimo main, aggiornata a ogni merge (TEC-005)
+
+### Changed
+
+- toccare la riga di un repository avvia il Sync; scorrendola a sinistra compaiono Modifica e Rimuovi, spiegati da una nota in cima all'elenco (US-008)
+- il pulsante per aggiungere un repository mostra solo l'icona "+" (US-009)
+- README con logo, screenshot e link all'ultima release, alla pre-release in corso e al changelog (TEC-006)
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
