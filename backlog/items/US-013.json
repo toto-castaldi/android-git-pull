@@ -1,0 +1,31 @@
+{
+  "id": "US-013",
+  "title": "Scorciatoia sulla schermata Home per sincronizzare un repository e aprire la sua app",
+  "version": "v0.3.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-SYNC-005",
+    "REQ-SYNC-004",
+    "REQ-REPO-001"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/invariants",
+    "design/security"
+  ],
+  "description": "Come utente, voglio un'icona sulla schermata Home che con un solo tocco sincronizzi il mio repository di note e apra subito Obsidian, senza passare dall'elenco di Git Pull.",
+  "acceptance_criteria": [
+    "Scorrendo verso sinistra la riga di un repository con un'app scelta compare l'icona \"Add to Home screen\" accanto a \"Modifica\" e \"Rimuovi\"; non compare per un repository senza app. Toccandola Android chiede conferma (requestPinShortcut) e aggiunge una scorciatoia con l'icona dell'app scelta contrassegnata da un segno di sincronizzazione e il nome del repository.",
+    "Toccare la scorciatoia apre una schermata essenziale di Git Pull (nome del repository e indicatore di avanzamento), esegue il Sync con la strategia del repository e registra l'esito nell'elenco; al termine avvia l'app scelta, senza mostrare l'elenco.",
+    "Se il Sync fallisce (per esempio senza rete o con modifiche locali in solo fast-forward), l'app scelta si avvia comunque dopo un messaggio con il motivo del fallimento; il sync dalla riga dell'elenco continua a non avviarla dopo un fallimento.",
+    "Senza l'accesso a tutti i file la schermata lo spiega e guida a concederlo, senza sincronizzare né avviare l'app; se l'app scelta non è più installata si mostra il messaggio di REQ-SYNC-004.",
+    "Cambiare nome o app del repository aggiorna icona ed etichetta della scorciatoia; rimuoverlo o togliergli l'app la disattiva e toccarla mostra un messaggio che spiega che il repository non è più disponibile. L'icona di Git Pull nel launcher non cambia e apre sempre l'elenco.",
+    "Nessun token né URL con credenziali nell'intent della scorciatoia (solo l'identificativo del repository) né nel logcat; i testi nuovi sono in inglese e italiano.",
+    "Test unitari JVM coprono la decisione di avvio (successo, fallimento, app assente) e l'aggiornamento o la disattivazione delle scorciatoie dopo modifica e rimozione; il flusso è verificato sul Pixel 11 Pro con l'app di debug, con un repository pubblico reale e Obsidian, anche in modalità aereo."
+  ]
+}
