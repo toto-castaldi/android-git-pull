@@ -1,6 +1,6 @@
 {
   "id": "TEC-008",
-  "title": "Controllo del Pixel acceso e sbloccato prima dei test strumentali",
+  "title": "Pixel acceso, sbloccato e usato da un solo worker alla volta per i test strumentali",
   "version": "v0.3.0",
   "epic": "EPIC-001",
   "module": "MOD-001",
@@ -12,10 +12,12 @@
     "AGENTS §6",
     "design/configuration"
   ],
-  "description": "Gli agenti scoprono che il Pixel è bloccato solo quando i test strumentali falliscono. La regola diventa esplicita: il telefono collegato per sviluppo resta acceso (stay_on_while_plugged_in=7) e lo stato di blocco si controlla prima dei test.",
+  "description": "Gli agenti scoprono che il Pixel è bloccato solo quando i test strumentali falliscono, e con il lavoro parallelo due worker possono installare l'app di debug sullo stesso Pixel nello stesso momento (un'esecuzione di US-010 è stata interrotta con killDueToPackageUpdate da un'installazione di US-012). Il telefono collegato resta acceso, lo stato di blocco si controlla prima dei test e l'uso del Pixel è serializzato tra i clone.",
   "acceptance_criteria": [
     "AGENTS.md §6 richiede, prima dei test strumentali e delle verifiche sul Pixel, di controllare con adb che stay_on_while_plugged_in valga 7 (impostandolo se diverso) e che lo schermo sia acceso e sbloccato; se è bloccato l'agente chiede subito all'utente di sbloccarlo, senza avviare i test.",
     "docs/design/configuration.md descrive l'impostazione come obbligatoria per il Pixel di riferimento e i comandi adb per verificarla e per rilevare lo schermo bloccato, provati sul Pixel 11 Pro (sbloccato e bloccato).",
-    "Se il controllo è uno script (per esempio scripts/check-device.sh), stampa un esito chiaro (ok, non collegato, unauthorized, bloccato) e AGENTS.md lo indica; nessuna modifica all'app."
+    "Se il controllo è uno script (per esempio scripts/check-device.sh), stampa un esito chiaro (ok, non collegato, unauthorized, bloccato) e AGENTS.md lo indica; nessuna modifica all'app.",
+    "Un lock condiviso tra i clone (per esempio flock su un file fuori dai repository, scelto in modo che main e i clone sotto Workspace root lo trovino nello stesso posto) avvolge ogni uso del Pixel che installa o avvia l'app di debug (connectedDebugAndroidTest, installDebug, verifiche manuali preparate dall'agente): un secondo worker aspetta che il primo finisca invece di interromperlo; AGENTS.md §6 indica come usarlo e configuration.md lo descrive.",
+    "Provato avviando connectedDebugAndroidTest da due clone nello stesso momento: il secondo parte solo dopo la fine del primo e nessuna esecuzione viene interrotta da killDueToPackageUpdate."
   ]
 }
