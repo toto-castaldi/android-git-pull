@@ -2,6 +2,7 @@ package com.totocastaldi.android.gitpull
 
 import android.app.Application
 import com.totocastaldi.android.gitpull.repo.GitRepoSyncer
+import com.totocastaldi.android.gitpull.repo.GitWorkingCopyCheck
 import com.totocastaldi.android.gitpull.repo.KeystoreTokenStore
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoStore
@@ -13,7 +14,8 @@ class GitPullApp : Application() {
     val repository: RepoRepository by lazy {
         RepoRepository(
             persistence = RepoStore(File(filesDir, CONFIG_FILE)),
-            tokens = KeystoreTokenStore(File(filesDir, TOKENS_DIR))
+            tokens = KeystoreTokenStore(File(filesDir, TOKENS_DIR)),
+            workingCopy = GitWorkingCopyCheck()
         )
     }
 

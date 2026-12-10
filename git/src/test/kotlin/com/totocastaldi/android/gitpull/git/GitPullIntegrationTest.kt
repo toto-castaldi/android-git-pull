@@ -76,6 +76,26 @@ class GitPullIntegrationTest {
     }
 
     @Test
+    fun recognizesAWorkingCopyOfTheSameUrlAndBranchWithoutTouchingIt() {
+        val before = snapshot()
+        assertTrue(client.isWorkingCopy(url, "main", copy.path))
+        assertTrue(client.isWorkingCopy(url, null, copy.path))
+        assertEquals(before, snapshot())
+    }
+
+    @Test
+    fun doesNotRecognizeAnotherUrlBranchOrFolder() {
+        val other = temp.newFolder("other")
+        File(other, "notes.txt").writeText("not git")
+        assertFalse(client.isWorkingCopy(url, "feature", copy.path))
+        assertFalse(client.isWorkingCopy("https://example.com/other.git", "main", copy.path))
+        assertFalse(client.isWorkingCopy(url, "main", other.path))
+        assertFalse(client.isWorkingCopy(url, "main", File(temp.root, "missing").path))
+        Git.open(copy).use { it.checkout().setName(head(copy).name).call() }
+        assertFalse(client.isWorkingCopy(url, null, copy.path))
+    }
+
+    @Test
     fun fastForwardBringsTheCopyToTheRemoteCommit() {
         val remoteHead = commit(remote, "README.md", "v2\n")
         assertEquals(GitResult.Success(upToDate = false), pull(PullMode.FAST_FORWARD_ONLY))

@@ -43,6 +43,8 @@ class RepoSyncTest {
         override fun clone(request: CloneRequest): GitResult = result.also { clones += request }
 
         override fun pull(request: PullRequest): GitResult = result.also { pulls += request }
+
+        override fun isWorkingCopy(url: String, branch: String?, folder: String) = false
     }
 
     private val repo = RepoConfig(id = "a", url = "https://h/a.git", branch = "main", folder = "/f/a")
