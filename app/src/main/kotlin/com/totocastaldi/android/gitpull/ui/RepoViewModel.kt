@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.totocastaldi.android.gitpull.git.GitFailure
 import com.totocastaldi.android.gitpull.git.GitResult
 import com.totocastaldi.android.gitpull.repo.AddResult
+import com.totocastaldi.android.gitpull.repo.EditResult
 import com.totocastaldi.android.gitpull.repo.LaunchAfterSync
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
@@ -12,6 +13,7 @@ import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncTrigger
+import com.totocastaldi.android.gitpull.repo.ValidationError
 import com.totocastaldi.android.gitpull.repo.toSyncResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -63,6 +65,15 @@ sealed interface SaveOutcome {
     data object Failed : SaveOutcome
 }
 
+/** Outcome of an edit request, as the edit form shows it. */
+sealed interface EditOutcome {
+    data object Saved : EditOutcome
+
+    data class Rejected(val error: ValidationError) : EditOutcome
+
+    data object Failed : EditOutcome
+}
+
 /**
  * Repository list, add, edit, remove and sync flows. The repository is used from a single background thread
  * ([io]); git operations run on [gitDispatcher], so that the list stays usable while they run.
@@ -101,8 +112,29 @@ class RepoViewModel(
         }
     }
 
-    /** Applies [edit] to the repository [id]; [onDone] receives false if the change could not be saved. */
-    fun update(id: String, edit: RepoEdit, onDone: (Boolean) -> Unit) = change(onDone) { repository.update(id, edit) }
+    /**
+     * Applies [edit] to the repository [id]; [onOutcome] receives the reason if a new folder is refused, or
+     * [EditOutcome.Failed] if the change could not be saved. A new folder is checked with JGit, off the main thread.
+     */
+    fun update(id: String, edit: RepoEdit, onOutcome: (EditOutcome) -> Unit) {
+        viewModelScope.launch {
+            val outcome = withContext(io) {
+                // Only the outcome is kept: the message of an I/O or crypto exception is not shown.
+                runCatching { repository.update(id, edit) }.fold(
+                    onSuccess = {
+                        when (it) {
+                            is EditResult.Updated -> EditOutcome.Saved
+                            is EditResult.Rejected -> EditOutcome.Rejected(it.error)
+                        }
+                    },
+                    onFailure = { EditOutcome.Failed }
+                )
+            }
+            val repos = withContext(io) { repository.list() }
+            mutableState.update { it.copy(repos = repos) }
+            onOutcome(outcome)
+        }
+    }
 
     /** Deletes the token of the repository [id]. */
     fun removeToken(id: String, onDone: (Boolean) -> Unit) = change(onDone) { repository.removeToken(id) }
@@ -195,7 +227,7 @@ class RepoViewModel(
         }
         val repos = withContext(io) {
             // Only the outcome is kept: the message of an I/O exception is not shown.
-            runCatching { repository.recordSync(repo.id, repo.branch, result.toSyncResult(now())) }
+            runCatching { repository.recordSync(repo.id, repo.branch, repo.folder, result.toSyncResult(now())) }
             repository.list()
         }
         mutableState.update { it.copy(repos = repos, syncing = it.syncing - repo.id) }

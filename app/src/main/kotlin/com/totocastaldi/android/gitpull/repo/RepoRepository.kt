@@ -17,20 +17,26 @@ data class NewRepo(
 }
 
 /**
- * What the user can change in a repository (REQ-REPO-003); URL and folder never change. An empty [token]
+ * What the user can change in a repository (REQ-REPO-003); the URL never changes. An empty [token]
  * keeps the saved one, any other value replaces it. An empty [name] means the name derived from the URL; a null
- * [launchPackage] means no app started after the sync (REQ-SYNC-004).
+ * [launchPackage] means no app started after the sync (REQ-SYNC-004); a null [folder] keeps the current folder.
  */
 data class RepoEdit(
     val name: String,
     val branch: String,
     val token: String,
     val strategy: PullStrategy,
-    val launchPackage: String? = null
+    val launchPackage: String? = null,
+    val folder: String? = null
 ) {
     // The token never appears in logs or messages, not even through toString.
     override fun toString(): String =
-        "RepoEdit(name=$name, branch=$branch, strategy=$strategy, launchPackage=$launchPackage)"
+        "RepoEdit(name=$name, branch=$branch, strategy=$strategy, launchPackage=$launchPackage, folder=$folder)"
+}
+
+/** Whether a folder already holds a valid working copy of a URL and branch (docs/design/invariants.md). */
+fun interface WorkingCopyCheck {
+    fun isWorkingCopy(url: String, branch: String?, folder: String): Boolean
 }
 
 /** Outcome of adding a repository. */
@@ -40,6 +46,13 @@ sealed interface AddResult {
     data class Rejected(val error: ValidationError) : AddResult
 }
 
+/** Outcome of editing a repository. */
+sealed interface EditResult {
+    data class Updated(val repo: RepoConfig) : EditResult
+
+    data class Rejected(val error: ValidationError) : EditResult
+}
+
 /** Persistence of the configured repositories, behind [RepoRepository] so that tests can use memory. */
 interface RepoPersistence {
     fun load(): List<RepoConfig>
@@ -47,10 +60,14 @@ interface RepoPersistence {
     fun save(repos: List<RepoConfig>)
 }
 
-/** The configured repositories and their tokens. Not thread safe: callers use one thread at a time. */
+/**
+ * The configured repositories and their tokens. Not thread safe: callers use one thread at a time. [workingCopy]
+ * tells, when the folder of a repository changes, whether the new one already holds its working copy.
+ */
 class RepoRepository(
     private val persistence: RepoPersistence,
     private val tokens: TokenStore,
+    private val workingCopy: WorkingCopyCheck = WorkingCopyCheck { _, _, _ -> false },
     private val newId: () -> String = { UUID.randomUUID().toString() }
 ) {
     private var cache: List<RepoConfig>? = null
@@ -84,24 +101,21 @@ class RepoRepository(
     }
 
     /**
-     * Applies [edit] to the repository [id] and returns it. A new branch makes it never synchronized again;
-     * name, strategy, app to start and token keep its last synchronization. If the configuration cannot be saved, the
-     * token saved before is put back.
+     * Applies [edit] to the repository [id]. A new folder is checked as when adding, against the other repositories;
+     * the files of the previous folder are not touched. A new branch or folder makes it never synchronized again; with
+     * a new folder the repository counts as cloned only if that folder already holds its working copy (same URL and
+     * branch), so that the next Sync pulls it, otherwise clones it. Name, strategy, app to start and token keep its
+     * last synchronization. If the configuration cannot be saved, the token saved before is put back.
      */
-    fun update(id: String, edit: RepoEdit): RepoConfig {
+    fun update(id: String, edit: RepoEdit): EditResult {
         val existing = list()
         val old = existing.first { it.id == id }
-        val branch = edit.branch.trim().ifEmpty { null }
-        val name = edit.name.trim().takeUnless { it.isEmpty() || it == RepoNames.fromUrl(old.url) }
+        val folder = edit.folder?.takeUnless { it == old.folder }
+        if (folder != null) {
+            RepoValidation.validateFolder(folder, existing - old)?.let { return EditResult.Rejected(it) }
+        }
         val token = edit.token.trim()
-        val repo = old.copy(
-            customName = name,
-            branch = branch,
-            strategy = edit.strategy,
-            launchPackage = edit.launchPackage?.trim()?.ifEmpty { null },
-            hasToken = old.hasToken || token.isNotEmpty(),
-            lastSync = if (branch == old.branch) old.lastSync else SyncResult.Never
-        )
+        val repo = edited(old, edit, folder, token)
         val previousToken = if (token.isNotEmpty() && old.hasToken) tokens.read(id) else null
         if (token.isNotEmpty()) tokens.save(id, token)
         val updated = existing.map { if (it.id == id) repo else it }
@@ -112,7 +126,22 @@ class RepoRepository(
             throw it
         }
         cache = updated
-        return repo
+        return EditResult.Updated(repo)
+    }
+
+    /** [old] after [edit], with [folder] the new folder (null if unchanged) and [token] the trimmed new token. */
+    private fun edited(old: RepoConfig, edit: RepoEdit, folder: String?, token: String): RepoConfig {
+        val branch = edit.branch.trim().ifEmpty { null }
+        return old.copy(
+            customName = edit.name.trim().takeUnless { it.isEmpty() || it == RepoNames.fromUrl(old.url) },
+            branch = branch,
+            folder = folder ?: old.folder,
+            strategy = edit.strategy,
+            launchPackage = edit.launchPackage?.trim()?.ifEmpty { null },
+            hasToken = old.hasToken || token.isNotEmpty(),
+            lastSync = if (branch == old.branch && folder == null) old.lastSync else SyncResult.Never,
+            cloned = if (folder == null) old.cloned else workingCopy.isWorkingCopy(old.url, branch, folder)
+        )
     }
 
     /** Deletes the token of the repository [id] from the Keystore store and returns the repository. */
@@ -131,12 +160,12 @@ class RepoRepository(
 
     /**
      * Records [result] as the last synchronization of the repository [id], if it still exists and still follows
-     * [branch], the branch the operation used; otherwise nothing changes. A success marks the repository as
-     * cloned. Returns the updated repository.
+     * [branch] in [folder], the branch and folder the operation used; otherwise nothing changes. A success marks the
+     * repository as cloned. Returns the updated repository.
      */
-    fun recordSync(id: String, branch: String?, result: SyncResult): RepoConfig? {
+    fun recordSync(id: String, branch: String?, folder: String, result: SyncResult): RepoConfig? {
         val existing = list()
-        val repo = existing.firstOrNull { it.id == id && it.branch == branch }
+        val repo = existing.firstOrNull { it.id == id && it.branch == branch && it.folder == folder }
             ?.let { it.copy(lastSync = result, cloned = it.cloned || result is SyncResult.Success) } ?: return null
         val updated = existing.map { if (it.id == id) repo else it }
         persistence.save(updated)

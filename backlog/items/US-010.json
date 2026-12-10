@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-010-cambiare-cartella-locale",
   "dependencies": [
     "US-008"
   ],
@@ -28,5 +29,8 @@
     "Se la nuova cartella contiene una copia git valida dello stesso URL e branch, il Sync successivo ne fa il pull; altrimenti il repository non risulta clonato e il Sync ne fa il clone, che fallisce con il motivo storage se la cartella non è vuota.",
     "Salvare senza cambiare la cartella non cambia stato clonato né ultima sincronizzazione; data-model, invariants e integrations descrivono il cambio di cartella.",
     "Test unitari JVM coprono validazione e stato dopo il cambio (copia valida adottata, cartella vuota da clonare, cartella non vuota rifiutata al clone); test strumentali o verifica sull'app di debug del Pixel 11 Pro coprono la scelta della cartella nella modifica."
-  ]
+  ],
+  "outcome": "La modifica mostra la cartella attuale e il pulsante 'Choose folder' (selettore di sistema) con gli stessi controlli dell'aggiunta, esclusa la cartella del repository stesso; l'URL resta non modificabile. Al salvataggio di una nuova cartella (con accesso a tutti i file) l'ultima sincronizzazione torna 'mai sincronizzato' e lo stato clonato è impostato dal controllo in sola lettura GitOperations.isWorkingCopy (stessi controlli del pull su .git, origin e branch, logica condivisa con GitPull in WorkingCopy): con una copia valida il Sync successivo fa il pull, altrimenti il clone, che in una cartella non vuota fallisce con il motivo storage; i file della cartella precedente non sono toccati; salvare la stessa cartella non cambia nulla; un Sync in corso non registra l'esito su un repository spostato. Verifiche: test JVM RepoRepositoryTest (copia adottata, cartella da clonare, nuovo branch, cartella di un altro repository rifiutata, cartella invariata) e RepoViewModelSyncTest (dopo lo spostamento il Sync fa pull o clone e registra il motivo storage), integrazione :git -Pintegration (isWorkingCopy su URL, branch, cartella e HEAD staccato); sul Pixel 11 Pro con l'app di debug, EditRemoveRepoFlowTest (scelta della cartella nella modifica con copia JGit reale adottata, cartella non vuota da clonare, cartella dentro un altro repository rifiutata, file della cartella precedente invariati, logcat senza token) e l'intera suite connectedDebugAndroidTest: 53 test verdi. Gate verde. Docs data-model, invariants, integrations aggiornati.",
+  "changelog": "Added: dalla modifica si può cambiare la cartella locale di un repository; una copia git valida già presente viene adottata",
+  "closed_at": "2026-12-10"
 }

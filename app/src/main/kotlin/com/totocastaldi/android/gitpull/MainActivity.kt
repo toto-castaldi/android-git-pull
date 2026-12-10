@@ -47,6 +47,7 @@ import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
 import com.totocastaldi.android.gitpull.ui.AddRepoScreen
+import com.totocastaldi.android.gitpull.ui.EditOutcome
 import com.totocastaldi.android.gitpull.ui.InstalledApps
 import com.totocastaldi.android.gitpull.ui.LaunchRequest
 import com.totocastaldi.android.gitpull.ui.RepoActions
@@ -113,8 +114,8 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     if (adding) {
         BackHandler { adding = false }
         val host = FormHost(formState, token) { adding = false }
-        val pickFolder = { folderPicker.launch(null) }
-        val actions = if (form.editing) editActions(model, host) else addActions(model, host, requireAccess, pickFolder)
+        val build = if (form.editing) ::editActions else ::addActions
+        val actions = build(model, host, requireAccess) { folderPicker.launch(null) }
         AddRepoScreen(form, token, actions)
     } else if (settings) {
         LanguageSettings(onBack = { settings = false })
@@ -218,24 +219,45 @@ private fun addActions(
     )
 }
 
-/** Actions of the edit form: save and remove the token (REQ-REPO-003). */
-private fun editActions(model: RepoViewModel, host: FormHost): AddRepoActions = with(host) {
+/**
+ * Actions of the edit form: choose another folder, save and remove the token (REQ-REPO-003). A new folder is saved
+ * only with all files access, needed to check whether it already holds the working copy.
+ */
+private fun editActions(
+    model: RepoViewModel,
+    host: FormHost,
+    requireAccess: () -> Boolean,
+    onChooseFolder: () -> Unit
+): AddRepoActions = with(host) {
     val id = requireNotNull(form.value.editingId)
     val update = { change: (AddRepoForm) -> AddRepoForm -> form.value = change(form.value) }
     AddRepoActions(
         onChange = { form.value = it },
-        onChooseFolder = {},
-        onSave = {
-            update { it.copy(saving = true, error = null) }
+        onChooseFolder = onChooseFolder,
+        onSave = save@{
             val edited = form.value
-            val edit =
-                RepoEdit(edited.name, edited.branch, token.text.toString(), edited.strategy, edited.launchPackage)
-            model.update(id, edit) { saved ->
-                if (saved) {
-                    token.clearText()
-                    onClose()
-                } else {
-                    update { it.copy(saving = false, error = R.string.error_save_failed) }
+            val savedFolder = model.state.value.repos.firstOrNull { it.id == id }?.folder
+            if (edited.folder != savedFolder && !requireAccess()) return@save
+            update { it.copy(saving = true, error = null) }
+            val edit = RepoEdit(
+                edited.name,
+                edited.branch,
+                token.text.toString(),
+                edited.strategy,
+                edited.launchPackage,
+                edited.folder
+            )
+            model.update(id, edit) { outcome ->
+                when (outcome) {
+                    EditOutcome.Saved -> {
+                        token.clearText()
+                        onClose()
+                    }
+
+                    is EditOutcome.Rejected ->
+                        update { it.copy(saving = false, error = validationMessage(outcome.error)) }
+
+                    EditOutcome.Failed -> update { it.copy(saving = false, error = R.string.error_save_failed) }
                 }
             }
         },

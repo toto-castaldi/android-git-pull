@@ -6,11 +6,13 @@ import com.totocastaldi.android.gitpull.repo.AddResult
 import com.totocastaldi.android.gitpull.repo.FailureReason
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
+import com.totocastaldi.android.gitpull.repo.RepoEdit
 import com.totocastaldi.android.gitpull.repo.RepoPersistence
 import com.totocastaldi.android.gitpull.repo.RepoRepository
 import com.totocastaldi.android.gitpull.repo.RepoSyncer
 import com.totocastaldi.android.gitpull.repo.SyncResult
 import com.totocastaldi.android.gitpull.repo.TokenStore
+import com.totocastaldi.android.gitpull.repo.ValidationError
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -159,7 +161,7 @@ class RepoViewModelSyncTest {
     @Test
     fun aClonedRepositorySyncsAgainAndRecordsThePullOutcome() = runTest(dispatcher) {
         val repo = add("https://h/notes.git")
-        repository.recordSync(repo.id, null, SyncResult.Success(1L, false))
+        repository.recordSync(repo.id, null, repo.folder, SyncResult.Success(1L, false))
         val model = model()
 
         model.sync(repo.id)
@@ -188,7 +190,7 @@ class RepoViewModelSyncTest {
         val first = add("https://h/first.git")
         val second = add("https://h/second.git", token = "tok")
         val third = add("https://h/third.git")
-        repository.recordSync(third.id, null, SyncResult.Success(1L, false))
+        repository.recordSync(third.id, null, third.folder, SyncResult.Success(1L, false))
         val outcomes = mapOf(
             first.id to GitResult.Success(upToDate = false),
             second.id to GitResult.Failure(GitFailure.AUTHENTICATION)
@@ -342,6 +344,86 @@ class RepoViewModelSyncTest {
             Thread.sleep(WAIT_MS)
         }
         error("update all still running")
+    }
+
+    /**
+     * Moves the repository of [url], cloned and synchronized, to [folder] through the edit, with [adopted] the folders
+     * that already hold its working copy, then runs its Sync with [result]. Returns the outcome of the edit and the
+     * repository the operation received.
+     */
+    private fun TestScope.moveAndSync(
+        url: String,
+        folder: String,
+        adopted: Set<String>,
+        result: GitResult
+    ): Pair<EditOutcome?, RepoConfig?> {
+        val moving = RepoRepository(persistence, tokens, { _, _, f -> f in adopted })
+        val repo = (moving.add(NewRepo(url, "", "/f/old", "")) as AddResult.Added).repo
+        moving.recordSync(repo.id, null, repo.folder, SyncResult.Success(1L, false))
+        var synced: RepoConfig? = null
+        val model = RepoViewModel(
+            moving,
+            { r, _ -> result.also { synced = r } },
+            io = dispatcher,
+            gitDispatcher = Dispatchers.Default,
+            now = { NOW }
+        )
+        advanceUntilIdle()
+        var outcome: EditOutcome? = null
+        model.update(repo.id, RepoEdit("", "", "", repo.strategy, folder = folder)) { outcome = it }
+        advanceUntilIdle()
+        assertEquals(SyncResult.Never, model.state.value.repos.single().lastSync)
+        model.sync(repo.id)
+        awaitSyncs(model)
+        return outcome to synced
+    }
+
+    @Test
+    fun afterMovingToAFolderWithTheWorkingCopySyncPulls() = runTest(dispatcher) {
+        val (outcome, synced) =
+            moveAndSync("https://h/notes.git", "/f/new", setOf("/f/new"), GitResult.Success(upToDate = true))
+
+        assertEquals(EditOutcome.Saved, outcome)
+        assertEquals("/f/new", synced?.folder)
+        assertTrue(synced!!.cloned)
+    }
+
+    @Test
+    fun afterMovingToANonEmptyFolderSyncClonesAndRecordsTheStorageReason() = runTest(dispatcher) {
+        val (outcome, synced) =
+            moveAndSync("https://h/notes.git", "/f/new", emptySet(), GitResult.Failure(GitFailure.STORAGE))
+
+        assertEquals(EditOutcome.Saved, outcome)
+        assertFalse(synced!!.cloned)
+        val repo = persistence.saved.single()
+        assertEquals("/f/new", repo.folder)
+        assertEquals(SyncResult.Failure(NOW, FailureReason.STORAGE), repo.lastSync)
+        assertFalse(repo.cloned)
+    }
+
+    @Test
+    fun afterMovingToAnEmptyFolderSyncClonesIt() = runTest(dispatcher) {
+        val (_, synced) =
+            moveAndSync("https://h/notes.git", "/f/new", emptySet(), GitResult.Success(upToDate = false))
+
+        assertFalse(synced!!.cloned)
+        assertTrue(persistence.saved.single().cloned)
+    }
+
+    @Test
+    fun aFolderOfAnotherRepositoryIsRejected() = runTest(dispatcher) {
+        add("https://h/other.git")
+        val moving = RepoRepository(persistence, tokens)
+        val repo = (moving.add(NewRepo("https://h/notes.git", "", "/f/old", "")) as AddResult.Added).repo
+        val model = RepoViewModel(moving, syncer, io = dispatcher, gitDispatcher = Dispatchers.Default, now = { NOW })
+        advanceUntilIdle()
+        var outcome: EditOutcome? = null
+
+        model.update(repo.id, RepoEdit("", "", "", repo.strategy, folder = "/f/other.git")) { outcome = it }
+        advanceUntilIdle()
+
+        assertEquals(EditOutcome.Rejected(ValidationError.FOLDER_IN_USE), outcome)
+        assertEquals("/f/old", persistence.saved.last().folder)
     }
 
     /** The operation runs on a real thread: wait until no repository is syncing. */

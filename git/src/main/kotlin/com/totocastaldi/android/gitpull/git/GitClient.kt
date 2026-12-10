@@ -11,6 +11,12 @@ interface GitOperations {
     fun clone(request: CloneRequest): GitResult
 
     fun pull(request: PullRequest): GitResult
+
+    /**
+     * Whether [folder] already holds a valid working copy of [url] on [branch] (any branch if null), as the pull
+     * requires it (docs/design/invariants.md). Reads only: never touches a file, never throws.
+     */
+    fun isWorkingCopy(url: String, branch: String?, folder: String): Boolean
 }
 
 /**
@@ -68,6 +74,9 @@ class GitClient(private val timeoutSeconds: Int = NETWORK_TIMEOUT_SECONDS) : Git
      * [request]: see [GitPull].
      */
     override fun pull(request: PullRequest): GitResult = GitPull(timeoutSeconds).run(request)
+
+    override fun isWorkingCopy(url: String, branch: String?, folder: String): Boolean =
+        WorkingCopy.isValid(File(folder), url, branch)
 
     /**
      * Makes sure [folder] exists and is empty. Returns the topmost folder created for it (null if it existed),

@@ -26,6 +26,12 @@ class GitRepoSyncer(private val git: GitOperations = GitClient()) : RepoSyncer {
     }
 }
 
+/** The check of a working copy with JGit, the same the pull makes before touching the folder. */
+class GitWorkingCopyCheck(private val git: GitOperations = GitClient()) : WorkingCopyCheck {
+    override fun isWorkingCopy(url: String, branch: String?, folder: String): Boolean =
+        git.isWorkingCopy(url, branch, folder)
+}
+
 fun PullStrategy.toPullMode(): PullMode = when (this) {
     PullStrategy.FAST_FORWARD_ONLY -> PullMode.FAST_FORWARD_ONLY
     PullStrategy.OVERWRITE -> PullMode.OVERWRITE
