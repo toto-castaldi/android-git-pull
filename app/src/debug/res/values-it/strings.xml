@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nome nel launcher dell'app di debug, installata accanto a quella ufficiale (TEC-004). -->
+    <string name="app_name">Git Pull debug</string>
+</resources>

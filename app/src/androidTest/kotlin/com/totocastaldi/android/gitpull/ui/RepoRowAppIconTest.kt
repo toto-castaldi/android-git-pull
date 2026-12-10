@@ -13,6 +13,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.totocastaldi.android.gitpull.R
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -53,6 +55,10 @@ class RepoRowAppIconTest {
         compose.waitForIdle()
     }
 
+    // The text in the language of the device: the test does not depend on it.
+    private fun opens(app: String): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.repo_launch_app_icon, app)
+
     private fun icon() = compose.onNodeWithTag(TAG_REPO_APP_ICON, useUnmergedTree = true)
     private fun genericIcon() = compose.onNodeWithTag(TAG_REPO_APP_ICON_GENERIC, useUnmergedTree = true)
 
@@ -60,7 +66,7 @@ class RepoRowAppIconTest {
     fun aRowWithAnInstalledAppShowsItsIconBesideTheTexts() {
         showList()
 
-        icon().assertIsDisplayed().assertContentDescriptionEquals("Opens Notes after Sync")
+        icon().assertIsDisplayed().assertContentDescriptionEquals(opens("Notes"))
         genericIcon().assertDoesNotExist()
         val row = compose.onNodeWithTag(TAG_REPO).fetchSemanticsNode().boundsInRoot
         val iconBounds = icon().fetchSemanticsNode().boundsInRoot
@@ -84,7 +90,7 @@ class RepoRowAppIconTest {
         repos = listOf(repo.copy(launchPackage = "com.gone"))
         showList()
 
-        genericIcon().assertIsDisplayed().assertContentDescriptionEquals("Opens com.gone after Sync")
+        genericIcon().assertIsDisplayed().assertContentDescriptionEquals(opens("com.gone"))
         icon().assertDoesNotExist()
     }
 
@@ -94,7 +100,7 @@ class RepoRowAppIconTest {
 
         repos = listOf(repo.copy(launchPackage = "com.reader"))
         compose.waitForIdle()
-        icon().assertContentDescriptionEquals("Opens Reader after Sync")
+        icon().assertContentDescriptionEquals(opens("Reader"))
 
         repos = listOf(repo.copy(launchPackage = null))
         compose.waitForIdle()

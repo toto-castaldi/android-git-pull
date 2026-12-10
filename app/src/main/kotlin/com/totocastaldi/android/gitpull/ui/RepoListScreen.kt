@@ -99,6 +99,7 @@ fun RepoListScreen(state: RepoListState, hasAllFilesAccess: Boolean, actions: Re
                         enabled = !state.updatingAll && state.syncing.isEmpty() && state.repos.isNotEmpty(),
                         modifier = Modifier.testTag(TAG_SYNC_ALL)
                     ) { Text(stringResource(R.string.action_sync_all)) }
+                    OverflowMenu(actions.onOpenSettings)
                 }
             )
         },
@@ -182,7 +183,8 @@ class RepoListActions(
     val onOpenAccessSettings: () -> Unit,
     val onSyncAll: () -> Unit,
     val onMessageShown: (ShownMessage) -> Unit,
-    val repo: RepoActions
+    val repo: RepoActions,
+    val onOpenSettings: () -> Unit = {}
 )
 
 /** The actions of a row: Sync on a tap, Edit and Remove from the icons shown by a swipe (REQ-REPO-003). */

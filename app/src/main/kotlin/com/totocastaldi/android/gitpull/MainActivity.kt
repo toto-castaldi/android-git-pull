@@ -42,6 +42,7 @@ import com.totocastaldi.android.gitpull.repo.FolderPaths
 import com.totocastaldi.android.gitpull.repo.NewRepo
 import com.totocastaldi.android.gitpull.repo.RepoConfig
 import com.totocastaldi.android.gitpull.repo.RepoEdit
+import com.totocastaldi.android.gitpull.settings.AppLanguageStore
 import com.totocastaldi.android.gitpull.ui.AddRepoActions
 import com.totocastaldi.android.gitpull.ui.AddRepoForm
 import com.totocastaldi.android.gitpull.ui.AddRepoFormSaver
@@ -53,10 +54,11 @@ import com.totocastaldi.android.gitpull.ui.RepoListActions
 import com.totocastaldi.android.gitpull.ui.RepoListScreen
 import com.totocastaldi.android.gitpull.ui.RepoViewModel
 import com.totocastaldi.android.gitpull.ui.SaveOutcome
+import com.totocastaldi.android.gitpull.ui.SettingsScreen
 import com.totocastaldi.android.gitpull.ui.of
 import com.totocastaldi.android.gitpull.ui.validationMessage
 
-/** Single activity of the app: repository list and add and edit form. */
+/** Single activity of the app: repository list, add and edit form and settings. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
 internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     val state by model.state.collectAsState()
     var adding by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) } // Still open after a change of language.
     val formState = rememberSaveable(stateSaver = AddRepoFormSaver) { mutableStateOf(AddRepoForm()) }
     var form by formState
     // Not saveable: the token must not end up in the saved instance state.
@@ -109,14 +112,12 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
 
     if (adding) {
         BackHandler { adding = false }
-        val actions = if (form.editing) {
-            editActions(model, FormHost(formState, token) { adding = false })
-        } else {
-            addActions(model, FormHost(formState, token) { adding = false }, requireAccess) {
-                folderPicker.launch(null)
-            }
-        }
+        val host = FormHost(formState, token) { adding = false }
+        val pickFolder = { folderPicker.launch(null) }
+        val actions = if (form.editing) editActions(model, host) else addActions(model, host, requireAccess, pickFolder)
         AddRepoScreen(form, token, actions)
+    } else if (settings) {
+        LanguageSettings(onBack = { settings = false })
     } else {
         RepoListScreen(
             state = state,
@@ -131,6 +132,7 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
                 onOpenAccessSettings = onOpenAccessSettings,
                 onSyncAll = { if (requireAccess()) model.syncAll() },
                 onMessageShown = model::messageShown,
+                onOpenSettings = { settings = true },
                 repo = rowActions(model, requireAccess) { repo ->
                     form = AddRepoForm.of(repo)
                     token.clearText()
@@ -143,6 +145,23 @@ internal fun App(model: RepoViewModel, onOpenAccessSettings: () -> Unit) {
     if (askAccess && !hasAccess) {
         AllFilesAccessDialog(onOpenAccessSettings, onClose = { askAccess = false })
     }
+}
+
+/** The settings screen with the per-app language of Android (REQ-SET-001). */
+@Composable
+private fun LanguageSettings(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val store = remember(context) { AppLanguageStore(context) }
+    var language by remember { mutableStateOf(store.current()) }
+    SettingsScreen(
+        language = language,
+        onLanguage = {
+            language = it
+            store.set(it)
+        },
+        onBack = onBack
+    )
 }
 
 /** Actions of a row: Sync, only with all files access (ADR-001), Edit and Remove (REQ-REPO-003). */
