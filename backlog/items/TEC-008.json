@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "Task",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-008-pixel-acceso-sbloccato-lock",
   "dependencies": [],
   "design_references": [
@@ -20,5 +20,7 @@
     "Se il controllo è uno script (per esempio scripts/check-device.sh), stampa un esito chiaro (ok, non collegato, unauthorized, bloccato) e AGENTS.md lo indica; nessuna modifica all'app.",
     "Un lock condiviso tra i clone (per esempio flock su un file fuori dai repository, scelto in modo che main e i clone sotto Workspace root lo trovino nello stesso posto) avvolge ogni uso del Pixel che installa o avvia l'app di debug (connectedDebugAndroidTest, installDebug, verifiche manuali preparate dall'agente): un secondo worker aspetta che il primo finisca invece di interromperlo; AGENTS.md §6 indica come usarlo e configuration.md lo descrive.",
     "Provato avviando connectedDebugAndroidTest da due clone nello stesso momento: il secondo parte solo dopo la fine del primo e nessuna esecuzione viene interrotta da killDueToPackageUpdate."
-  ]
+  ],
+  "outcome": "Aggiunti scripts/check-device.sh (porta stay_on_while_plugged_in a 7 se diverso; esiti ok/not connected/unauthorized/locked/several devices con exit code 0/2/3/4/5) e scripts/with-device.sh (flock su ~/.cache/adb-locks/<seriale>.lock, per macchina e dispositivo, poi il controllo e il comando con ANDROID_SERIAL; descrittore chiuso per il comando, così il daemon Gradle non trattiene il lock). AGENTS.md §6, configuration.md e README indicano come usarli; nessuna modifica all'app. Provato sul Pixel 11 Pro (API 37): sbloccato -> ok; schermo spento (mWakefulness=Dozing) e schermata di blocco (isKeyguardShowing=true) -> locked; stay_on_while_plugged_in 0 riportato a 7; senza dispositivo -> not connected; il caso unauthorized non è stato provato sul telefono (servirebbe revocare la chiave adb). connectedDebugAndroidTest lanciato alle 11:44:32 da questo clone e da un secondo clone temporaneo: il secondo ha aspettato il lock indicando chi lo teneva, poi è partito dopo la fine del primo (11:45:35); 55/55 test passati in entrambe le esecuzioni e nessun killDueToPackageUpdate durante le esecuzioni (i due nel logcat, alle 11:44:39, vengono dall'installazione iniziale che ha sostituito l'app di debug rimasta sul telefono, prima di run started). Logcat senza token né URL con credenziali. Gate ok.",
+  "closed_at": "2026-12-10"
 }
