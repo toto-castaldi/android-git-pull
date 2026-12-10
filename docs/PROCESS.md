@@ -1,6 +1,6 @@
 # Development Process
 
-**Process version:** 4.9.1
+**Process version:** 4.10.0
 
 **Template:** https://github.com/toto-castaldi/agile-project-template
 
@@ -97,7 +97,7 @@ Merging into `main` is **never automatic**: leave the work committed in the item
 
 An item is `Done` only when:
 
-1. all acceptance criteria are satisfied; a check that only the user can do by hand (for example in a real browser or device) is not a reason to block: it is recorded as a manual check (`backlog done --manual-check`) and verified with the user before the merge (`backlog verify`, `docs/process/backlog.md` §3);
+1. all acceptance criteria are satisfied; a check that only the user can do by hand (for example in a real browser or device) is not a reason to block: it is recorded as a manual check (`backlog done --manual-check`) and the user verifies it before the item is reported finished and always before the merge (`backlog verify`, `docs/process/backlog.md` §3);
 2. the closing gate of `AGENTS.md` §6 passes: lint, typecheck, build and in-memory unit tests only, which run without test-created processes, filesystem, git, network or Docker (installing dependencies and compiling are preparation). The same gate runs before a merge is pushed and when closing a version; adding a backlog item needs no gate;
 3. new behavior is covered by tests at the cheapest level that proves it, bugs have a regression test, and integration and end-to-end suites are run separately, during the item, whenever needed to prove the criteria; they are not part of the closing gate;
 4. no secrets are in files, commits or logs;

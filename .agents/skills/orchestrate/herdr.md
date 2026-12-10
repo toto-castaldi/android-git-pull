@@ -14,7 +14,7 @@ Each worker is an hc terminal named `<repo>-<id>`: `<id>` is the item ID in lowe
 
 ## Start
 
-Report instruction for the task: `hc send <orchestrator address> "<ID> started|ready|done|blocked: <detail>"`, where the orchestrator address is `$HC_TERMINAL_ID`.
+Report instruction for the task: `hc send <orchestrator address> "<ID> started|ready|check|done|blocked: <detail>"`, where the orchestrator address is `$HC_TERMINAL_ID`.
 
 Start the worker with one shell command:
 

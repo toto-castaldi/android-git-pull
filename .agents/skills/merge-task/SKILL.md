@@ -14,7 +14,7 @@ Rules: `docs/process/git.md` §3; read it first. `backlog` is `python3 .agents/t
 2. The working tree is clean.
 3. Show the user what will be merged (`git log --oneline main..<branch>`) if they have not seen it yet.
 4. On the branch, check the item's records (`outcome`, closing date: `backlog show --full <ID>`) and run `backlog check`. If something is wrong, stop before merging: report it and fix it with a commit on the item branch (with parallel work, ask its worker), never inside the merge commit; a wrong outcome is corrected with `backlog edit --outcome` (`docs/process/backlog.md` §3).
-5. Manual checks: if `show` lists manual checks pending, show them to the user and ask for the result; never verify them yourself. If they pass, on the branch run `backlog verify <ID> --result "<what the user checked and saw>"` and commit it (`chore(<ID>): <manual check recorded, in the project language>`; with shared claims on, push the branch). If one fails, do not merge: the item goes back to work on its branch (`backlog reopen <ID>`, with parallel work by its worker) with what the user saw.
+5. Manual checks: an item is never merged with manual checks pending. They are normally verified at the end of `finish-task` (§5); if `show` still lists manual checks pending, show them to the user and ask for the result; never verify them yourself. If they pass, on the branch run `backlog verify <ID> --result "<what the user checked and saw>"` and commit it (`chore(<ID>): <manual check recorded, in the project language>`; with shared claims on, push the branch). If one fails, do not merge: the item goes back to work on its branch (`backlog reopen <ID>`, with parallel work by its worker) with what the user saw.
 
 ## 2. Merge
 
