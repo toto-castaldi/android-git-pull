@@ -1,7 +1,7 @@
 {
   "id": "TEC-008",
   "title": "Pixel acceso, sbloccato e usato da un solo worker alla volta per i test strumentali",
-  "version": "v0.3.0",
+  "version": "v0.2.0",
   "epic": "EPIC-001",
   "module": "MOD-001",
   "type": "Task",

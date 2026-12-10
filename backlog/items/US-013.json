@@ -1,7 +1,7 @@
 {
   "id": "US-013",
   "title": "Scorciatoia sulla schermata Home per sincronizzare un repository e aprire la sua app",
-  "version": "v0.3.0",
+  "version": "v0.2.0",
   "epic": "EPIC-003",
   "module": "MOD-001",
   "type": "User Story",

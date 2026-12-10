@@ -9,6 +9,7 @@
     "2026-12-03: Aggiunta US-010 (cambiare la cartella locale di un repository dalla modifica, senza toccare i file della precedente), concordata con l'utente, dopo US-008.",
     "2026-12-03: Aggiunta US-011 (icona dell'app da avviare nella riga del repository), concordata con l'utente, dopo US-008.",
     "2026-12-03: Aggiunta US-012: menù ⋮ con le impostazioni e scelta della lingua (inglese, italiano), concordata con l'utente.",
-    "2026-12-03: Aggiunto l'item per l'icona dell'app di debug diversa da quella ufficiale (REQ-NFR-007), concordato con l'utente."
+    "2026-12-03: Aggiunto l'item per l'icona dell'app di debug diversa da quella ufficiale (REQ-NFR-007), concordato con l'utente.",
+    "2026-12-10: Spostate da v0.3.0 TEC-008 (Pixel acceso, sbloccato e con lock condiviso per i test strumentali), US-013 (scorciatoia sulla schermata Home per Sync e apertura dell'app) e US-014 (voci \"Sync e apri\" nel menù del launcher), su richiesta dell'utente."
   ]
 }

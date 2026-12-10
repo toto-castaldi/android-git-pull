@@ -1,7 +1,7 @@
 {
   "id": "US-014",
   "title": "Voci \"Sync e apri\" nel menù del launcher tenendo premuta l'icona di Git Pull",
-  "version": "v0.3.0",
+  "version": "v0.2.0",
   "epic": "EPIC-003",
   "module": "MOD-001",
   "type": "User Story",
