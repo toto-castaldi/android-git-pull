@@ -43,9 +43,7 @@ class HomeShortcuts(private val context: Context) {
      * app is chosen again.
      */
     fun reconcile(repos: List<RepoConfig>) {
-        val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).map {
-            PinnedShortcut(it.id, it.shortLabel.toString(), it.extras?.getString(EXTRA_LAUNCH_APP), it.isEnabled)
-        }
+        val pinned = shortcuts(ShortcutManagerCompat.FLAG_MATCH_PINNED).map { it.first }
         val changes = ShortcutPlan.changes(pinned, repos)
         val disabled = changes.filterIsInstance<ShortcutChange.Disable>().map { it.id }
         if (disabled.isNotEmpty()) {
@@ -60,9 +58,35 @@ class HomeShortcuts(private val context: Context) {
             ShortcutManagerCompat.enableShortcuts(context, updated)
             ShortcutManagerCompat.updateShortcuts(context, updated)
         }
+        reconcileMenu(repos)
     }
 
-    private fun shortcutOf(repo: RepoConfig): ShortcutInfoCompat? {
+    /**
+     * Sets the entries of the menu of the launcher icon (dynamic shortcuts) from the [repos] with an app, in the order
+     * of the list and up to the maximum of the launcher, if they changed. A dynamic shortcut has the same id as the
+     * pinned one of its repository, so both stay one shortcut with the same label and icon.
+     */
+    private fun reconcileMenu(repos: List<RepoConfig>) {
+        val current = shortcuts(ShortcutManagerCompat.FLAG_MATCH_DYNAMIC).sortedBy { it.second }.map { it.first }
+        val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
+        val entries = ShortcutPlan.menu(current, repos, max) ?: return
+        val dynamic = entries.mapIndexedNotNull { rank, repo -> shortcutOf(repo, rank) }
+        ShortcutManagerCompat.setDynamicShortcuts(context, dynamic)
+    }
+
+    /** The shortcuts of the app that match [flags], with their rank. */
+    private fun shortcuts(flags: Int): List<Pair<PinnedShortcut, Int>> =
+        ShortcutManagerCompat.getShortcuts(context, flags).map {
+            val shortcut = PinnedShortcut(
+                it.id,
+                it.shortLabel.toString(),
+                it.extras?.getString(EXTRA_LAUNCH_APP),
+                it.isEnabled
+            )
+            shortcut to it.rank
+        }
+
+    private fun shortcutOf(repo: RepoConfig, rank: Int = 0): ShortcutInfoCompat? {
         val packageName = repo.launchPackage ?: return null
         val intent = Intent(context, ShortcutActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
@@ -74,6 +98,7 @@ class HomeShortcuts(private val context: Context) {
             .setIcon(iconOf(packageName))
             .setIntent(intent)
             .setExtras(extras)
+            .setRank(rank)
             .build()
     }
 

@@ -58,4 +58,32 @@ class ShortcutPlanTest {
         assertEquals(emptyList<ShortcutChange>(), ShortcutPlan.changes(listOf(disabled), emptyList()))
         assertEquals(listOf(ShortcutChange.Update(notes)), ShortcutPlan.changes(listOf(disabled), listOf(notes)))
     }
+
+    @Test
+    fun theMenuListsTheRepositoriesWithAnAppInTheOrderOfTheListUpToTheMaximum() {
+        val none = RepoConfig("c", "https://h/none.git", null, "/f/none")
+        val third = RepoConfig("d", "https://h/third.git", null, "/f/third", launchPackage = "com.third")
+        assertEquals(listOf(docs, notes), ShortcutPlan.menu(emptyList(), listOf(docs, none, notes, third), 2))
+        assertEquals(listOf(docs, notes, third), ShortcutPlan.menu(emptyList(), listOf(docs, none, notes, third), 5))
+        assertEquals(emptyList<RepoConfig>(), ShortcutPlan.menu(listOf(pinned(notes)), listOf(none), 5))
+    }
+
+    @Test
+    fun theMenuInStepIsLeftAlone() {
+        assertEquals(null, ShortcutPlan.menu(listOf(pinned(notes), pinned(docs)), listOf(notes, docs), 5))
+        assertEquals(null, ShortcutPlan.menu(emptyList(), emptyList(), 5))
+    }
+
+    @Test
+    fun aChangeOfOrderNameOrAppOrAnAddedOrRemovedRepositoryRewritesTheMenu() {
+        val current = listOf(pinned(notes), pinned(docs))
+        assertEquals(listOf(docs, notes), ShortcutPlan.menu(current, listOf(docs, notes), 5))
+        val renamed = notes.copy(customName = "Vault")
+        assertEquals(listOf(renamed, docs), ShortcutPlan.menu(current, listOf(renamed, docs), 5))
+        val otherApp = docs.copy(launchPackage = "com.other")
+        assertEquals(listOf(notes, otherApp), ShortcutPlan.menu(current, listOf(notes, otherApp), 5))
+        assertEquals(listOf(notes), ShortcutPlan.menu(current, listOf(notes, docs.copy(launchPackage = null)), 5))
+        val third = RepoConfig("d", "https://h/third.git", null, "/f/third", launchPackage = "com.third")
+        assertEquals(listOf(notes, docs, third), ShortcutPlan.menu(current, listOf(notes, docs, third), 5))
+    }
 }
