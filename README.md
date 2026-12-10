@@ -58,7 +58,8 @@ Quality gate e test:
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
 ./gradlew :git:testDebugUnitTest -Pintegration   # test JVM di integrazione di git, fuori dal gate
-./gradlew connectedDebugAndroidTest   # test strumentali sul dispositivo collegato e sbloccato
+scripts/check-device.sh   # Pixel collegato, autorizzato, acceso e sbloccato
+scripts/with-device.sh ./gradlew connectedDebugAndroidTest   # test strumentali, con il lock del dispositivo
 ```
 
 ## Build release e pubblicazione
