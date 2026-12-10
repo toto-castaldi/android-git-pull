@@ -29,6 +29,7 @@
     "Sul Pixel tieni premuta l'icona \"Git Pull debug\" nel launcher: il menù mostra la voce main-obsidian-vault con l'icona di Obsidian e il segno di sync; toccarla apre la schermata di Git Pull, esegue il Sync, registra l'esito e avvia Obsidian (o, se fallisce, mostra il motivo e \"Apri Obsidian\").",
     "Togli l'app al repository (o rinominalo) dalla modifica e torna al launcher: la voce del menù sparisce (o cambia nome); rimettendo l'app ricompare."
   ],
+  "manual_check_result": "L'utente sul Pixel: pressione lunga su Git Pull debug mostra la voce main-obsidian-vault con l'icona di Obsidian e il segno di sync; il tocco esegue il Sync e avvia Obsidian; la voce segue rimozione, cambio di nome e nuova scelta dell'app.",
   "changelog": "Added: tenendo premuta l'icona di Git Pull, il menù offre \"Sync e apri\" per ogni repository con un'app scelta",
   "closed_at": "2026-12-10"
 }
