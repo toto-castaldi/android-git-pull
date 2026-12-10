@@ -1,0 +1,26 @@
+{
+  "id": "US-014",
+  "title": "Voci \"Sync e apri\" nel menù del launcher tenendo premuta l'icona di Git Pull",
+  "version": "v0.3.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-013"
+  ],
+  "requirements": [
+    "REQ-SYNC-005"
+  ],
+  "design_references": [
+    "design/integrations"
+  ],
+  "description": "Come utente, voglio sincronizzare un repository e aprire la sua app dal menù che compare tenendo premuta l'icona di Git Pull, anche senza aver aggiunto una scorciatoia alla schermata Home.",
+  "acceptance_criteria": [
+    "Tenendo premuta l'icona di Git Pull, il menù del launcher mostra una voce per ogni repository con un'app scelta (scorciatoie dinamiche, fino al massimo del launcher, nell'ordine dell'elenco), con l'icona dell'app contrassegnata da un segno di sincronizzazione e il nome del repository.",
+    "Toccare una voce ha lo stesso comportamento della scorciatoia sulla schermata Home (Sync, esito registrato, avvio dell'app anche dopo un fallimento).",
+    "Aggiungere, modificare o rimuovere un repository, o cambiarne l'app, aggiorna le voci del menù al successivo ritorno in primo piano o salvataggio; un repository senza app non ha voce.",
+    "Test unitari JVM coprono il calcolo dell'elenco delle voci dalla configurazione; il menù è verificato sul Pixel 11 Pro con l'app di debug."
+  ]
+}
